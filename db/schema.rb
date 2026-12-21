@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_09_07_162646) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_120001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -53,6 +53,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_07_162646) do
     t.index ["visitor_token", "started_at"], name: "index_ahoy_visits_on_visitor_token_and_started_at"
   end
 
+  create_table "daily_attempts", force: :cascade do |t|
+    t.bigint "daily_puzzle_id", null: false
+    t.uuid "uuid", null: false
+    t.uuid "session_uuid", null: false
+    t.string "player_name"
+    t.jsonb "submissions", default: [], null: false
+    t.datetime "started_at", null: false
+    t.datetime "finished_at"
+    t.integer "elapsed_seconds"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["daily_puzzle_id", "elapsed_seconds"], name: "index_daily_attempts_on_daily_puzzle_id_and_elapsed_seconds"
+    t.index ["daily_puzzle_id", "session_uuid"], name: "index_daily_attempts_on_daily_puzzle_id_and_session_uuid", unique: true
+    t.index ["uuid"], name: "index_daily_attempts_on_uuid", unique: true
+  end
+
+  create_table "daily_puzzles", force: :cascade do |t|
+    t.date "puzzle_date", null: false
+    t.string "difficulty_level", null: false
+    t.jsonb "starting_board", null: false
+    t.jsonb "solution", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["puzzle_date", "difficulty_level"], name: "index_daily_puzzles_on_puzzle_date_and_difficulty_level", unique: true
+  end
+
   create_table "games", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.bigint "match_id"
@@ -90,6 +116,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_09_07_162646) do
     t.index ["match_id"], name: "index_rematch_requests_on_match_id"
   end
 
+  add_foreign_key "daily_attempts", "daily_puzzles"
   add_foreign_key "rematch_requests", "games", column: "challengee_game_id"
   add_foreign_key "rematch_requests", "games", column: "challenger_game_id"
   add_foreign_key "rematch_requests", "matches"

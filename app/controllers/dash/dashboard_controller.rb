@@ -34,6 +34,8 @@ module Dash
                                   .first(10)
 
       @recent_matches = Match.order(created_at: :desc).limit(10)
+
+      @daily_stats = DailyStats.new
     end
   end
 end

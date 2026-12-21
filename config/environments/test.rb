@@ -4,6 +4,10 @@
 # and recreated between test runs. Don't rely on the data there!
 
 Rails.application.configure do
+  # Tests never need real secrets. Point at a credentials file that does not
+  # exist so the suite boots without config/master.key (e.g. in CI).
+  config.credentials.content_path = Rails.root.join("config/credentials/test.yml.enc")
+
   # Settings specified here will take precedence over those in config/application.rb.
 
   # While tests run files are not watched, reloading is not necessary.

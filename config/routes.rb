@@ -11,6 +11,15 @@ Rails.application.routes.draw do
 
   post '/check_input', to: 'game#check_input'
 
+  # Daily puzzles: one per difficulty per day, reset at midnight Eastern.
+  get   "/daily",                     to: "daily#index",       as: :daily
+  post  "/daily/check_input",         to: "daily#check_input", as: :daily_check_input
+  patch "/daily/attempts/:uuid/name", to: "daily#update_name", as: :daily_attempt_name
+  constraints difficulty: /easy|medium|hard|very_hard/ do
+    get  "/daily/:difficulty",       to: "daily#show",  as: :daily_puzzle
+    post "/daily/:difficulty/start", to: "daily#start", as: :start_daily_puzzle
+  end
+
   # Records client-side interactions (e.g. copy-button clicks) as Ahoy events.
   # Path is deliberately terse ("et" = event tracking) so adblockers don't
   # block it on words like "track" or "ahoy" — this is first-party analytics.

@@ -1,0 +1,22 @@
+- returning, daily_players = daily_stats.returning_within_7_days
+.card.mb-4
+  .card-header.d-flex.justify-content-between.align-items-center
+    span Daily puzzles
+    span.text-muted Started / Finished / % · median time
+  .row.g-0
+    - { "Today" => daily_stats.today_rows, "Last 7 days" => daily_stats.last_7_days_rows }.each do |label, rows|
+      .col-md-6
+        .px-3.pt-2.fw-semibold = label
+        ul.list-group.list-group-flush
+          - rows.each do |row|
+            li.list-group-item.d-flex.justify-content-between
+              span = row.difficulty.titleize
+              strong
+                | #{row.started} / #{row.finished} / #{row.completion_rate ? "#{row.completion_rate}%" : "-"} · #{daily_time(row.median_seconds)}
+  ul.list-group.list-group-flush.border-top
+    li.list-group-item.d-flex.justify-content-between
+      span Solo games finished (all time / last 7 days)
+      strong #{daily_stats.finished_total} / #{daily_stats.finished_last_7_days}
+    li.list-group-item.d-flex.justify-content-between
+      span Daily players who came back within 7 days (last 30 days)
+      strong #{returning} of #{daily_players}
