@@ -1,0 +1,19 @@
+#gameContainer
+  .d-flex.justify-content-between.align-items-center.mb-2
+    a.btn.btn-sm.btn-outline-secondary href=daily_path ← Today's puzzles
+    span.fw-semibold #{daily_level_name(@puzzle.difficulty_level)} · #{@puzzle.puzzle_date.strftime("%-d %b")}
+    span.fs-5.font-monospace data-controller="daily-timer" data-daily-timer-started-at-value=@attempt.started_at.iso8601(3)
+      | ⏱ –:––
+
+  div data-controller="board" data-board-check-url-value=daily_check_input_path
+    match-id hidden=true readonly=true id="match-id"
+    game-id hidden=true readonly=true id="game-id"
+      = @attempt.uuid
+
+    = render partial: 'home/board', locals: { starting: @puzzle.starting_board }
+
+    div.row
+      div.col-md-3
+      div.col-md-6
+        = render partial: "home/available_selections"
+      div.col-md-3

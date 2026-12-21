@@ -1,0 +1,6 @@
+.text-center.mx-auto style="max-width: 32rem;"
+  .display-6.text-uppercase Today's #{daily_level_name(@puzzle.difficulty_level)} puzzle
+  p.mt-3 Everyone gets the same puzzle today. The clock starts when you press Start, and your time goes on the #{daily_level_name(@puzzle.difficulty_level).downcase} leaderboard.
+  = button_to "Start", start_daily_puzzle_path(@puzzle.difficulty_level), class: "btn btn-primary btn-lg px-5"
+  p.small.text-muted.mt-4 Your moves are saved with their timing. They may later be replayed to other players as a race, without a name unless you add one.
+  a.btn.btn-link href=daily_path All of today's puzzles

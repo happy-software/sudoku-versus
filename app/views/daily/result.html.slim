@@ -1,0 +1,60 @@
+- level      = daily_level_name(@puzzle.difficulty_level)
+- other_open = DailyPuzzle::DIFFICULTIES.map(&:to_s) - @finished.keys - [@puzzle.difficulty_level]
+div{
+  data-controller="daily-result"
+  data-daily-result-level-value=@puzzle.difficulty_level
+  data-daily-result-level-name-value=level
+  data-daily-result-date-value=@puzzle.puzzle_date.iso8601
+  data-daily-result-date-label-value=@puzzle.puzzle_date.strftime("%-d %b %Y")
+  data-daily-result-time-value=daily_time(@attempt.elapsed_seconds)
+  data-daily-result-rank-value=(@rank ? "##{@rank} of #{@finisher_count}" : "")
+  data-daily-result-box-mistakes-value=@attempt.box_mistakes.to_json
+  data-daily-result-url-value=daily_puzzle_url(@puzzle.difficulty_level)
+}
+  .text-center
+    .display-6.text-uppercase #{level} puzzle solved
+    p.text-muted = @puzzle.puzzle_date.strftime("%-d %B %Y")
+    .display-4.font-monospace ⏱ #{daily_time(@attempt.elapsed_seconds)}
+    - if @rank
+      p.fs-4.mb-1 Rank ##{@rank} of #{@finisher_count}
+    - else
+      p.text-muted.mb-1 That was too fast to count for the leaderboard.
+    p.mb-1 Accuracy: #{@attempt.accuracy.round}% #{@attempt.accuracy_grade}
+    p.fs-5.d-none data-daily-result-target="streak"
+
+  .row.justify-content-center.mt-3
+    .col-md-6
+      = form_with url: daily_attempt_name_path(@attempt.uuid), method: :patch, class: "input-group" do |f|
+        = f.text_field :player_name, value: @user_name, maxlength: DailyAttempt::NAME_MAX_LENGTH, placeholder: "Your name for the leaderboard", class: "form-control", "aria-label": "Your name for the leaderboard"
+        = f.submit (@attempt.player_name.present? ? "Update name" : "Add my name"), class: "btn btn-outline-primary"
+
+  .row.justify-content-center.mt-3
+    .col-md-6
+      pre.border.rounded.p-3.mb-2 data-daily-result-target="share"
+      button.btn.btn-success.w-100 type="button" data-action="daily-result#copy" data-daily-result-target="copyButton" Copy result
+
+  .d-flex.flex-wrap.justify-content-center.gap-2.mt-4
+    - if !@puzzle.today?
+      a.btn.btn-primary href=daily_path Play today's puzzles
+    - elsif other_open.any?
+      - other_open.each do |difficulty|
+        a.btn.btn-primary href=daily_puzzle_path(difficulty) Play #{daily_level_name(difficulty)}
+    - else
+      a.btn.btn-outline-primary href=daily_path All done for today
+    a.btn.btn-secondary href=new_path Challenge a friend
+
+  .mt-4
+    .display-6.text-uppercase.text-center #{level} leaderboard
+    .table-responsive
+      table.table
+        thead
+          tr
+            th scope="col" #
+            th scope="col" Name
+            th scope="col" Time
+        tbody
+          - @leaderboard.each_with_index do |entry, index|
+            tr class=(entry.id == @attempt.id ? "table-primary" : nil)
+              td = index + 1
+              td = entry.display_name
+              td = daily_time(entry.elapsed_seconds)

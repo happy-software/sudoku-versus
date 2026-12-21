@@ -3,6 +3,8 @@ import { FetchRequest } from "@rails/request.js";
 
 export default class extends Controller {
   static targets = ['cell', 'editToggle']
+  // Daily puzzles post moves to their own endpoint; versus uses the default.
+  static values = { checkUrl: { type: String, default: "/check_input" } }
 
   connect() {
     // When true, number presses write pencil-mark candidates into the
@@ -103,7 +105,9 @@ export default class extends Controller {
           const is_game_over      = body.game_over
 
           if (is_game_over) {
-            // Do Nothing
+            // Versus shows the game-over screen via a Turbo Stream broadcast.
+            // Daily puzzles send the result page URL instead.
+            if (body.redirect_url) { Turbo.visit(body.redirect_url) }
           }
           else if (is_correct) {
             const remaining_numbers = Array.from(body.remaining_numbers)
@@ -180,13 +184,14 @@ export default class extends Controller {
   }
 
   disableCompletedNumberSelection() {
-    // Get all the prefilled cells
-    let prefilled = document.getElementsByClassName('prefilledCell')
+    // Get all the filled cells (given clues, plus correct answers restored
+    // when a daily puzzle is resumed)
+    let prefilled = document.querySelectorAll('.prefilledCell, .correctSelection')
 
     // Of the prefilled cells, find the numbers that have all 9 already filled
     let available_numbers = []
     for(let i = 0; i < prefilled.length; i++) {
-      let cell = prefilled.item(i)
+      let cell = prefilled[i]
       available_numbers.push(cell.dataset.boardPrefilledValue)
     }
     const number_counts = available_numbers.reduce((acc, e) => acc.set(e, (acc.get(e) || 0) + 1), new Map());
@@ -297,7 +302,7 @@ export default class extends Controller {
       }
     }
 
-    let url        = window.location.origin + "/check_input"
+    let url        = window.location.origin + this.checkUrlValue
     const request  = new FetchRequest('post', url, requestData)
     const response = await request.perform()
 

@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch: # lets you start a run by hand from the Actions tab
+
+jobs:
+  rspec:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      RAILS_ENV: test
+      CI: "true"
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/sudoku_versus_test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: .ruby-version
+          bundler-cache: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+          cache: yarn
+
+      - name: Install JavaScript packages
+        run: yarn install --frozen-lockfile
+
+      - name: Build JavaScript and CSS
+        run: |
+          yarn build
+          yarn build:css
+
+      - name: Set up database
+        run: bin/rails db:create db:schema:load
+
+      # ubuntu-latest ships with Google Chrome, which the browser specs use.
+      - name: Run specs
+        run: bundle exec rspec
+
+      - name: Keep screenshots of failed browser specs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capybara-screenshots
+          path: tmp/capybara
+          if-no-files-found: ignore

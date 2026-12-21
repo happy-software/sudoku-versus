@@ -69,6 +69,8 @@ h1.h3.mb-4 Overview
               span = country
               strong = count
 
+= render partial: "daily", locals: { daily_stats: @daily_stats }
+
 .card
   .card-header.d-flex.justify-content-between.align-items-center
     span Recent matches

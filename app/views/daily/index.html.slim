@@ -1,0 +1,27 @@
+.display-5.text-uppercase.text-center Today's puzzles
+p.text-center.text-muted
+  | The same puzzles for everyone, #{@date.strftime("%-d %B %Y")}. New ones in
+  span< data-controller="daily-countdown" data-daily-countdown-reset-at-value=@reset_at.iso8601
+    | #{distance_of_time_in_words(Time.current, @reset_at)}
+  | .
+
+.row.g-3.mt-2
+  - @puzzles.each do |puzzle|
+    - attempt = @finished[puzzle.difficulty_level]
+    .col-6.col-md-3
+      .card.h-100.text-center
+        .card-body.d-flex.flex-column
+          h5.card-title = daily_level_name(puzzle.difficulty_level)
+          p.card-text.small.text-muted.mb-2
+            | #{pluralize(puzzle.finisher_count, "finisher")}
+            br
+            | Best: #{daily_time(puzzle.best_seconds)}
+          .mt-auto
+            - if attempt
+              a.btn.btn-outline-success.w-100 href=daily_puzzle_path(puzzle.difficulty_level)
+                | Done ✓ #{daily_time(attempt.elapsed_seconds)}
+            - else
+              a.btn.btn-primary.w-100 href=daily_puzzle_path(puzzle.difficulty_level) Play
+
+.d-flex.justify-content-center.mt-4
+  a.btn.btn-link href=new_path Or challenge a friend to a race

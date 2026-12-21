@@ -15,3 +15,11 @@ application.register("clipboard", ClipboardController)
 application.register("rematch-modal", RematchModalController)
 application.register("redirect", RedirectController)
 application.register("waiting", WaitingController)
+
+import DailyTimerController from "./daily_timer_controller"
+import DailyCountdownController from "./daily_countdown_controller"
+import DailyResultController from "./daily_result_controller"
+
+application.register("daily-timer", DailyTimerController)
+application.register("daily-countdown", DailyCountdownController)
+application.register("daily-result", DailyResultController)

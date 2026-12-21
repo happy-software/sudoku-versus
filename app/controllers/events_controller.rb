@@ -20,6 +20,7 @@ class EventsController < ApplicationController
     copy_button_clicked
     challenge_link_copied
     waiting_abandoned
+    daily_share_copied
   ].freeze
 
   def create

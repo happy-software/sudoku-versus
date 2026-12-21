@@ -1,0 +1,8 @@
+{
+  "cron": [
+    {
+      "command": "bin/rails daily:generate",
+      "schedule": "5 * * * *"
+    }
+  ]
+}
