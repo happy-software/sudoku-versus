@@ -15,40 +15,40 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_120001) do
   enable_extension "pg_catalog.plpgsql"
 
   create_table "ahoy_events", force: :cascade do |t|
+    t.bigint "visit_id"
     t.string "name"
     t.jsonb "properties"
     t.datetime "time"
-    t.bigint "visit_id"
     t.index ["name", "time"], name: "index_ahoy_events_on_name_and_time"
     t.index ["properties"], name: "index_ahoy_events_on_properties", opclass: :jsonb_path_ops, using: :gin
     t.index ["visit_id"], name: "index_ahoy_events_on_visit_id"
   end
 
   create_table "ahoy_visits", force: :cascade do |t|
-    t.string "app_version"
-    t.string "browser"
-    t.string "city"
-    t.string "country"
-    t.string "device_type"
-    t.string "ip"
-    t.text "landing_page"
-    t.float "latitude"
-    t.float "longitude"
-    t.string "os"
-    t.string "os_version"
-    t.string "platform"
-    t.text "referrer"
-    t.string "referring_domain"
-    t.string "region"
-    t.datetime "started_at"
-    t.text "user_agent"
-    t.string "utm_campaign"
-    t.string "utm_content"
-    t.string "utm_medium"
-    t.string "utm_source"
-    t.string "utm_term"
     t.string "visit_token"
     t.string "visitor_token"
+    t.string "ip"
+    t.text "user_agent"
+    t.text "referrer"
+    t.string "referring_domain"
+    t.text "landing_page"
+    t.string "browser"
+    t.string "os"
+    t.string "device_type"
+    t.string "country"
+    t.string "region"
+    t.string "city"
+    t.float "latitude"
+    t.float "longitude"
+    t.string "utm_source"
+    t.string "utm_medium"
+    t.string "utm_term"
+    t.string "utm_content"
+    t.string "utm_campaign"
+    t.string "app_version"
+    t.string "os_version"
+    t.string "platform"
+    t.datetime "started_at"
     t.index ["visit_token"], name: "index_ahoy_visits_on_visit_token", unique: true
     t.index ["visitor_token", "started_at"], name: "index_ahoy_visits_on_visitor_token_and_started_at"
   end
@@ -80,36 +80,36 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_120001) do
   end
 
   create_table "games", force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.bigint "match_id"
-    t.string "player_name"
-    t.string "player_number"
-    t.uuid "session_uuid"
-    t.jsonb "submissions"
-    t.datetime "updated_at", null: false
     t.uuid "uuid"
+    t.string "player_number"
+    t.string "player_name"
+    t.jsonb "submissions"
+    t.bigint "match_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.uuid "session_uuid"
     t.index ["match_id"], name: "index_games_on_match_id"
   end
 
   create_table "matches", force: :cascade do |t|
+    t.jsonb "solution"
+    t.jsonb "starting_board"
     t.datetime "created_at", null: false
-    t.string "difficulty_level"
-    t.datetime "ended_at"
-    t.uuid "match_key"
+    t.datetime "updated_at", null: false
     t.string "player_1_name"
     t.string "player_2_name"
-    t.jsonb "solution"
+    t.string "difficulty_level"
     t.datetime "started_at"
-    t.jsonb "starting_board"
-    t.datetime "updated_at", null: false
+    t.datetime "ended_at"
+    t.uuid "match_key"
   end
 
   create_table "rematch_requests", force: :cascade do |t|
-    t.datetime "accepted_at"
-    t.bigint "challengee_game_id", null: false
     t.bigint "challenger_game_id", null: false
-    t.datetime "created_at", null: false
+    t.bigint "challengee_game_id", null: false
     t.bigint "match_id", null: false
+    t.datetime "accepted_at"
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["challengee_game_id"], name: "index_rematch_requests_on_challengee_game_id"
     t.index ["challenger_game_id"], name: "index_rematch_requests_on_challenger_game_id"
