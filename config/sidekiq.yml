@@ -1,0 +1,4 @@
+# One job at a time: production shares a Raspberry Pi 4 with other apps.
+:concurrency: 1
+:queues:
+  - default

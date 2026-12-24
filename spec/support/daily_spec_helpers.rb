@@ -1,8 +1,8 @@
 module DailySpecHelpers
-  # Stubs the puzzle generator so DailyPuzzle.generate! is instant and known.
+  # Stubs puzzle generation so new puzzles are instant and known.
   def stub_puzzle_generator(blank_cells: [0, 1, 40, 80])
-    allow(SudokuBuilder).to receive(:create).and_return(SudokuBoards::SOLUTION.each_slice(9).to_a)
-    allow(ApplicationHelper).to receive(:poke).and_return(SudokuBoards.starting_board(blank_cells))
+    allow(PuzzleTemplate).to receive(:puzzle_for)
+      .and_return(starting_board: SudokuBoards.starting_board(blank_cells), solution: SudokuBoards::SOLUTION)
   end
 end
 

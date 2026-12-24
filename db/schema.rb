@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_120001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_095558) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -102,6 +102,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_120001) do
     t.datetime "started_at"
     t.datetime "ended_at"
     t.uuid "match_key"
+  end
+
+  create_table "puzzle_templates", force: :cascade do |t|
+    t.string "difficulty_level", null: false
+    t.jsonb "starting_board", null: false
+    t.jsonb "solution", null: false
+    t.integer "score", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["difficulty_level"], name: "index_puzzle_templates_on_difficulty_level"
   end
 
   create_table "rematch_requests", force: :cascade do |t|

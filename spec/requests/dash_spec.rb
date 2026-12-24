@@ -134,9 +134,10 @@ RSpec.describe "Admin dashboard", type: :request do
       expect(page.text).to include(match.match_key, "In progress")
 
       ann_card, bob_card = page.css(".row.g-3 > .col-md-6")
-      expect(words.(ann_card)).to include("Ann Player 1", "Squares left 32", "Moves played 0",
+      blanks = match.starting_board.count(nil)
+      expect(words.(ann_card)).to include("Ann Player 1", "Squares left #{blanks}", "Moves played 0",
                                               "Toronto, Ontario, Canada", "203.0.113.10", "Chrome")
-      expect(words.(bob_card)).to include("Bob Player 2", "Squares left 31", "Moves played 2", "50.0% (F 😱)",
+      expect(words.(bob_card)).to include("Bob Player 2", "Squares left #{blanks - 1}", "Moves played 2", "50.0% (F 😱)",
                                               "Lyon, Auvergne-Rhône-Alpes, France")
 
       ann_events = ann_card.css(".list-group-item.py-2").map(&words)

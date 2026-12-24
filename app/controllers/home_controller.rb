@@ -53,11 +53,9 @@ class HomeController < ApplicationController
   private
 
   def create_new_match(difficulty:, player_1_name:, player_1_session_uuid:)
-    board          = SudokuBuilder.create
-    solution       = board.to_a.flatten
-    starting_board = ApplicationHelper.poke(solution, difficulty)
-    match_key      = SecureRandom.uuid
-    match          = Match.create!(starting_board: starting_board, solution: solution, match_key: match_key, player_1_name: player_1_name, difficulty_level: difficulty)
+    puzzle    = PuzzleTemplate.puzzle_for(difficulty)
+    match_key = SecureRandom.uuid
+    match     = Match.create!(starting_board: puzzle[:starting_board], solution: puzzle[:solution], match_key: match_key, player_1_name: player_1_name, difficulty_level: difficulty)
 
     match.games.create!(player_number: :player_1, player_name: player_1_name, uuid: SecureRandom.uuid, session_uuid: player_1_session_uuid)
 

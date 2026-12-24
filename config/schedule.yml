@@ -1,0 +1,7 @@
+# Loaded by sidekiq-cron when the Sidekiq worker starts. Times are Eastern
+# (config.time_zone).
+generate_puzzle_templates:
+  cron: "0 4 * * 1" # Mondays at 04:00
+  class: "GeneratePuzzleTemplatesJob"
+  active_job: true
+  description: "Adds new rated puzzle templates for every difficulty level"
