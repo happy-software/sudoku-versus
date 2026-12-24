@@ -15,11 +15,11 @@ p.text-center.text-muted
           p.card-text.small.text-muted.mb-2
             | #{pluralize(puzzle.finisher_count, "finisher")}
             br
-            | Best: #{daily_time(puzzle.best_seconds)}
+            | Best: #{clock_time(puzzle.best_seconds)}
           .mt-auto
             - if attempt
               a.btn.btn-outline-success.w-100 href=daily_puzzle_path(puzzle.difficulty_level)
-                | Done ✓ #{daily_time(attempt.elapsed_seconds)}
+                | Done ✓ #{clock_time(attempt.elapsed_seconds)}
             - else
               a.btn.btn-primary.w-100 href=daily_puzzle_path(puzzle.difficulty_level) Play
 

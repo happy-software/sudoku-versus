@@ -55,6 +55,7 @@ RSpec.describe Match do
         player_2_grade:        "A+ 🌟",
         player_1_squares_left: 1,
         player_2_squares_left: 0,
+        total_seconds:         205,
         total_time:            "3 minutes 25 seconds",
       )
     end

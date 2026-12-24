@@ -1,7 +1,7 @@
 .display-6.text-uppercase.text-center Recent Games
 
 .table-responsive
-  table.table
+  table.table.table-sm#recent-games
     thead
       tr
         th scope="col" Player 1
@@ -29,4 +29,4 @@
             td #{game_stats.fetch(:player_2_name)}
 
           td #{game_stats.fetch(:difficulty_level)}
-          td #{game_stats.fetch(:total_time)}
+          td.text-nowrap #{clock_time(game_stats.fetch(:total_seconds))}
