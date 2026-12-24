@@ -30,23 +30,21 @@ RSpec.describe SudokuGenerator do
   end
 
   # One puzzle per level, checked against every rule, because generating is
-  # the slow part. The generator does not promise to reach the level's lower
-  # bound (many "hard" puzzles rate as easy), so only the upper bound is checked.
+  # the slow part. Hard and very hard puzzles usually take several attempts. A
+  # fixed seed makes the run repeatable; the generous attempt count keeps it
+  # passing when the generator changes.
   described_class::DIFFICULTIES.each do |difficulty|
-    it "makes a valid #{difficulty} puzzle with one solution, no harder than the level asks for" do
-      puzzle = generator.generate(difficulty)
+    it "makes a #{difficulty} puzzle with one solution that needs the level's techniques" do
+      srand(2026)
+      puzzle = generator.generate(difficulty, attempts: 60)
 
       aggregate_failures do
         expect(puzzle.size).to eq(81)
         puzzle.each_with_index { |value, i| expect(value).to eq(solution[i]).or be_nil }
         expect(count_solutions.call(puzzle)).to eq(1)
-        expect(generator.rate(puzzle)).to be <= described_class::DIFFICULTY_RANGES.fetch(difficulty).max
-        # Easy stops at 32 blanks; the harder levels keep removing cells past that.
-        if difficulty == :easy
-          expect(puzzle.count(nil)).to eq(32)
-        else
-          expect(puzzle.count(nil)).to be > 32
-        end
+        expect(described_class::DIFFICULTY_RANGES.fetch(difficulty)).to cover(generator.rate(puzzle))
+        expect(described_class::BLANK_RANGES.fetch(difficulty)).to cover(puzzle.count(nil))
+        expect(generator.on_target?(puzzle, difficulty)).to be(true)
       end
     end
   end
@@ -65,6 +63,13 @@ RSpec.describe SudokuGenerator do
   describe "#rate" do
     it "rates a puzzle with one blank as a naked single" do
       expect(generator.rate(SudokuBoards.starting_board([40]))).to eq(1)
+    end
+
+    # Arto Inkala's 2012 puzzle needs chains far beyond the known techniques.
+    it "gives no rating to a puzzle that would need guessing" do
+      puzzle = "8..........36......7..9.2...5...7.......457.....1...3...1....68..85...1..9....4.."
+               .chars.map { |c| c == "." ? nil : c.to_i }
+      expect(generator.rate(puzzle)).to be_nil
     end
   end
 

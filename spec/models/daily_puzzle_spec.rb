@@ -45,7 +45,7 @@ RSpec.describe DailyPuzzle do
 
     it "returns the existing puzzle without generating" do
       existing = create(:daily_puzzle, puzzle_date: date, difficulty_level: "hard")
-      expect(SudokuBuilder).not_to receive(:create)
+      expect(PuzzleTemplate).not_to receive(:puzzle_for)
 
       expect(described_class.for!(date, :hard)).to eq(existing)
     end
@@ -58,7 +58,7 @@ RSpec.describe DailyPuzzle do
       expect(puzzle).to be_persisted
       expect(puzzle).to have_attributes(puzzle_date: date, difficulty_level: "easy", solution: SudokuBoards::SOLUTION)
       expect(puzzle.starting_board.count(nil)).to eq(4)
-      expect(ApplicationHelper).to have_received(:poke).with(SudokuBoards::SOLUTION, :easy)
+      expect(PuzzleTemplate).to have_received(:puzzle_for).with("easy")
     end
 
     it "returns the other request's puzzle when two requests generate at once" do

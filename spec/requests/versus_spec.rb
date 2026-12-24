@@ -222,7 +222,7 @@ RSpec.describe "Versus matches", type: :request do
 
           rematch = Match.order(:created_at).last
           expect(rematch).to have_attributes(player_1_name: "Ann", player_2_name: "Bob", difficulty_level: "easy", started_at: Time.current)
-          expect(rematch.starting_board.count(nil)).to eq(32)
+          expect(SudokuGenerator::BLANK_RANGES[:easy]).to cover(rematch.starting_board.count(nil))
           expect(rematch.player_1_game.session_uuid).to eq(ann_game.session_uuid)
           expect(rematch.player_2_game.session_uuid).to eq(bob_game.session_uuid)
 

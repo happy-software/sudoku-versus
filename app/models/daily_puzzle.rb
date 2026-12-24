@@ -28,9 +28,8 @@ class DailyPuzzle < ApplicationRecord
   end
 
   def self.generate!(date, difficulty)
-    solution       = SudokuBuilder.create.to_a.flatten
-    starting_board = ApplicationHelper.poke(solution, difficulty.to_sym).to_a.flatten
-    create!(puzzle_date: date, difficulty_level: difficulty, starting_board: starting_board, solution: solution)
+    puzzle = PuzzleTemplate.puzzle_for(difficulty)
+    create!(puzzle_date: date, difficulty_level: difficulty, starting_board: puzzle[:starting_board], solution: puzzle[:solution])
   rescue ActiveRecord::RecordNotUnique
     find_by!(puzzle_date: date, difficulty_level: difficulty)
   end

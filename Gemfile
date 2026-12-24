@@ -100,3 +100,7 @@ gem "geocoder"
 # TODO: Remove this pin after updating to a Rails version that includes the fix.
 # json 3.0.0 is not compatible with Rails 8.1.3.1 (https://github.com/rails/rails/pull/58601).
 gem 'json', '< 3.0'
+
+# Background jobs on Redis; sidekiq-cron runs the weekly puzzle template job (config/schedule.yml)
+gem "sidekiq", "~> 8.1"
+gem "sidekiq-cron", "~> 2.4"

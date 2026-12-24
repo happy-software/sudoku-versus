@@ -62,13 +62,11 @@ class GamesController < ApplicationController
     accepting_player_session  = game.session_uuid
     requesting_player_session = game.player_1? ? original_match.player_2_game.session_uuid : original_match.player_1_game.session_uuid
 
-    board          = SudokuBuilder.create
-    solution       = board.to_a.flatten
-    starting_board = ApplicationHelper.poke(solution, original_match.difficulty_level.to_sym).to_a.flatten
-    match_key      = SecureRandom.uuid
+    puzzle    = PuzzleTemplate.puzzle_for(original_match.difficulty_level)
+    match_key = SecureRandom.uuid
 
-    match = Match.create!(starting_board:   starting_board,
-                  solution:         solution,
+    match = Match.create!(starting_board:   puzzle[:starting_board],
+                  solution:         puzzle[:solution],
                   match_key:        match_key,
                   player_1_name:    requesting_player,
                   player_2_name:    accepting_player,
