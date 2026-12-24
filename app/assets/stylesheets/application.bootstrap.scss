@@ -11,3 +11,7 @@ label {
 #new_challenge_container {
   margin: auto;
 }
+// Long nicknames wrap instead of pushing the time off narrow phone screens.
+#recent-games td {
+  overflow-wrap: anywhere;
+}

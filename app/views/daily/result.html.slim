@@ -6,7 +6,7 @@ div{
   data-daily-result-level-name-value=level
   data-daily-result-date-value=@puzzle.puzzle_date.iso8601
   data-daily-result-date-label-value=@puzzle.puzzle_date.strftime("%-d %b %Y")
-  data-daily-result-time-value=daily_time(@attempt.elapsed_seconds)
+  data-daily-result-time-value=clock_time(@attempt.elapsed_seconds)
   data-daily-result-rank-value=(@rank ? "##{@rank} of #{@finisher_count}" : "")
   data-daily-result-box-mistakes-value=@attempt.box_mistakes.to_json
   data-daily-result-url-value=daily_puzzle_url(@puzzle.difficulty_level)
@@ -14,7 +14,7 @@ div{
   .text-center
     .display-6.text-uppercase #{level} puzzle solved
     p.text-muted = @puzzle.puzzle_date.strftime("%-d %B %Y")
-    .display-4.font-monospace ⏱ #{daily_time(@attempt.elapsed_seconds)}
+    .display-4.font-monospace ⏱ #{clock_time(@attempt.elapsed_seconds)}
     - if @rank
       p.fs-4.mb-1 Rank ##{@rank} of #{@finisher_count}
     - else
@@ -57,4 +57,4 @@ div{
             tr class=(entry.id == @attempt.id ? "table-primary" : nil)
               td = index + 1
               td = entry.display_name
-              td = daily_time(entry.elapsed_seconds)
+              td = clock_time(entry.elapsed_seconds)

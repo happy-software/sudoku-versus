@@ -185,7 +185,7 @@ RSpec.describe "Versus matches", type: :request do
         get root_path
 
         row = Nokogiri::HTML(response.body).css("tbody tr").sole
-        expect(row.css("td").map { |td| td.text.strip }).to eq(["Ann", "Bob 🎉", "Easy", "3 minutes 25 seconds"])
+        expect(row.css("td").map { |td| td.text.strip }).to eq(["Ann", "Bob 🎉", "Easy", "3:25"])
       end
 
       it "refuses moves once the match is over" do

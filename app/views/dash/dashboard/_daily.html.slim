@@ -12,7 +12,7 @@
             li.list-group-item.d-flex.justify-content-between
               span = row.difficulty.titleize
               strong
-                | #{row.started} / #{row.finished} / #{row.completion_rate ? "#{row.completion_rate}%" : "-"} · #{daily_time(row.median_seconds)}
+                | #{row.started} / #{row.finished} / #{row.completion_rate ? "#{row.completion_rate}%" : "-"} · #{clock_time(row.median_seconds)}
   ul.list-group.list-group-flush.border-top
     li.list-group-item.d-flex.justify-content-between
       span Solo games finished (all time / last 7 days)

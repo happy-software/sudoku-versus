@@ -57,11 +57,16 @@ class Match < ApplicationRecord
       player_2_grade:        player_2_stats.fetch(:accuracy_grade),
       player_1_squares_left: player_1_stats.fetch(:squares_left),
       player_2_squares_left: player_2_stats.fetch(:squares_left),
-      total_time:            humanize((self.ended_at - self.started_at).to_i),
+      total_seconds:         total_seconds,
+      total_time:            humanize(total_seconds),
     }
   end
 
   private
+
+  def total_seconds
+    (ended_at - started_at).to_i
+  end
 
   # Copied from StackOverflow post: https://stackoverflow.com/a/4136485
   def humanize(secs)
