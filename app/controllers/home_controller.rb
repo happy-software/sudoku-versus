@@ -15,7 +15,6 @@ class HomeController < ApplicationController
     @match            = create_new_match(difficulty: @difficulty_level.to_sym, player_1_name: @user_name, player_1_session_uuid: session[:session_uuid])
     @challenge_url    = join_match_url(match_key: @match.match_key)
 
-    puts "#{@user_name} has created a challenge (match: #{@match.match_key})"
     redirect_to game_path(@match.player_1_game.uuid)
   end
 
@@ -30,7 +29,6 @@ class HomeController < ApplicationController
     @match_key        = match.match_key
     @difficulty_level = match.difficulty_level
 
-    puts "Player 2 looking to join #{@difficulty_level} match(#{@match_key}) against #{@player_1_name}"
   end
 
   def accept_challenge
@@ -48,7 +46,6 @@ class HomeController < ApplicationController
     game_1_html = render_to_string("games/show", layout: false, assigns: {game: match.player_1_game, board: @board, match: match, match_key: match.match_key, game_uuid: match.player_1_game.uuid})
     match.set_start_time!
 
-    puts "Player 2 (#{@user_name}) accepting challenge for match(#{match.match_key}) against Player 1 (#{match.player_1_game.player_name})"
     Turbo::StreamsChannel.broadcast_replace_to(match.match_key, target: 'waiting_for_challenger_container', html: game_1_html)
     redirect_to game_path(player_2_game.uuid)
   end

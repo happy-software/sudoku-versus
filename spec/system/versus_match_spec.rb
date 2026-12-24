@@ -1,0 +1,105 @@
+require "rails_helper"
+
+# Two real browsers (Ann and Bob) play each other. Updates between them travel
+# over Action Cable, as in production.
+RSpec.describe "Playing a versus match", type: :system, js: true do
+  # Two blanks: cell 0 (answer 5) and cell 1 (answer 3), so a game is quick.
+  before { stub_puzzle_generator(blank_cells: [0, 1]) }
+
+  it "challenges a friend, plays live, and starts a rematch" do
+    visit root_path
+    click_link "Challenge a friend"
+    fill_in "Enter your name (fake names are fine)", with: "ann"
+    select "Hard", from: "Select difficulty level"
+    click_button "Submit"
+
+    expect(page).to have_text("Hello, Ann")
+    expect(page).to have_text("We're waiting for your challenger to join.")
+    challenge_url = find_field("Challenge URL:").value
+    expect(challenge_url).to end_with(join_match_path(Match.sole.match_key))
+
+    click_button "Copy to Clipboard"
+    expect(page).to have_text("Copied!")
+
+    using_session("Bob") do
+      visit challenge_url
+      expect(page).to have_text("Ann has challenged to a hard head-to-head match!")
+      fill_in "Enter your name (fake names are fine)", with: "bob"
+      click_button "Submit"
+
+      expect(page).to have_css("#sudoku-board")
+    end
+
+    # Ann's waiting page turns into the board as soon as Bob joins.
+    expect(page).to have_css("#sudoku-board")
+    expect(page).to have_no_text("waiting for your challenger")
+
+    find(%(td[id="0"])).click
+    click_button "3", exact: true # wrong: 3 belongs in cell 1
+    expect(page).to have_css(%(td[id="0"].incorrectSelection), text: "3")
+
+    using_session("Bob") do
+      find(%(td[id="0"])).click
+      click_button "5", exact: true
+      expect(page).to have_css(%(td[id="0"].correctSelection), text: "5")
+      expect(page).to have_css("#select_5.disabled") # every 5 is now on the board
+
+      find(%(td[id="1"])).click
+      click_button "3", exact: true
+
+      expect(page).to have_text("Game Over!")
+      within(".card", text: "Player 2 (Bob)") do
+        expect(page).to have_text("Winner!")
+        expect(page).to have_text("Accuracy: 100.0% A+ 🌟")
+      end
+    end
+
+    # Ann sees the result straight away, without reloading.
+    expect(page).to have_text("Game Over!")
+    within(".card", text: "Player 1 (Ann)") do
+      expect(page).to have_no_text("Winner!")
+      expect(page).to have_text("Accuracy: 0.0% F 😱")
+      expect(page).to have_text("Squares Left: 2 🤏🏽 So close!")
+    end
+
+    click_button "Rematch"
+    expect(page).to have_text("Challenge sent!")
+
+    using_session("Bob") do
+      within(".modal") do
+        expect(page).to have_text("Rematch Request")
+        click_button "✓ Accept"
+      end
+    end
+
+    expect(page).to have_css("#sudoku-board") # the result screen has no board, so Ann has moved on
+    rematch = Match.order(:created_at).last
+    expect(page).to have_current_path(game_path(rematch.player_1_game.uuid))
+    expect(rematch).to have_attributes(player_1_name: "Ann", player_2_name: "Bob", difficulty_level: "hard")
+
+    # Bob is the one who saw the rematch dialog. Showing it must not drop his
+    # page's live updates, or he never gets sent to the new game.
+    using_session("Bob") do
+      expect(page).to have_current_path(game_path(rematch.player_2_game.uuid))
+      expect(page).to have_css("#sudoku-board")
+    end
+
+    # Copying the link was recorded, and leaving after Bob joined is not
+    # counted as abandoning the challenge.
+    expect(Ahoy::Event.where(name: %w[copy_button_clicked challenge_link_copied]).pluck(:name))
+      .to contain_exactly("copy_button_clicked", "challenge_link_copied")
+    expect(Ahoy::Event.where(name: "waiting_abandoned")).to be_empty
+  end
+
+  it "records a challenge abandoned before anyone joins" do
+    visit new_path
+    fill_in "Enter your name (fake names are fine)", with: "ann"
+    click_button "Submit"
+    expect(page).to have_text("We're waiting for your challenger to join.")
+
+    visit daily_path # leaves the page for real, which sends the beacon
+
+    Timeout.timeout(Capybara.default_max_wait_time) { sleep 0.05 until Ahoy::Event.exists?(name: "waiting_abandoned") }
+    expect(Ahoy::Event.find_by(name: "waiting_abandoned").properties).to include("match_key" => Match.sole.match_key)
+  end
+end
