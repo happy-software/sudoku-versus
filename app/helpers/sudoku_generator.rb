@@ -477,6 +477,5 @@ if __FILE__ == $0
     puzzle = gen.generate(difficulty)
     blanks = puzzle.count(&:nil?)
     score  = gen.rate(puzzle)
-    puts "#{difficulty}: #{blanks} blanks, technique score #{score}"
   end
 end

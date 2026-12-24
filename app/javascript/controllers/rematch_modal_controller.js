@@ -4,7 +4,6 @@ import * as bootstrap from "bootstrap"
 export default class extends Controller {
 
   connect() {
-    console.log("Connected to RematchModalController");
     document.body.classList.add("modal-open");
     this.element.setAttribute("style", "display: block");
     this.element.classList.add("show");
