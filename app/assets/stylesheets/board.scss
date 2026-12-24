@@ -83,8 +83,82 @@ $candidate-color: #495057;
   color: white !important;
 }
 
-@media only screen and (max-width: 431px) {
+// ---------------------------------------------------------------------------
+// Game screen: header row, board, number buttons.
+//
+// The screen fills the window below the site menu. The header and the number
+// buttons take the height they need, and the board area takes what is left.
+// The board is a square as big as the smaller side of that area, so anything
+// added to the header (player names, timer) shrinks the board instead of
+// pushing the number buttons off screen.
+// ---------------------------------------------------------------------------
+$site-nav-height: 72px;        // navbar (56px) + its mb-3 margin (16px)
+$board-min-size: 260px;        // below this the page scrolls instead
+$board-max-size: 540px;        // keeps the board a sensible size on desktop
+$board-thick-border: 3px;
+
+.game-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - #{$site-nav-height});
+  min-height: calc(100dvh - #{$site-nav-height});
+  padding-bottom: 0.5rem;
+}
+
+.game-screen-header {
+  flex: none;
+}
+
+.game-screen-board {
+  flex: 1 1 0;
+  min-height: $board-min-size;
+  container-type: size;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.game-screen-controls {
+  flex: none;
+  width: 100%;
+  max-width: $board-max-size;
+  margin: 0 auto;
+}
+
+.game-screen #sudoku-board {
+  --board-size: min(100cqw, 100cqh, #{$board-max-size});
+  --cell-size: calc(var(--board-size) / 9);
+
+  // Fixed layout splits the width into 9 equal columns whatever the cells
+  // hold, and the set height splits into 9 equal rows, so cells stay square.
+  table-layout: fixed;
+  width: var(--board-size);
+  height: var(--board-size);
+  margin: 0;
+  border-width: $board-thick-border;
+  font-size: calc(var(--cell-size) * 0.55);
+  line-height: 1;
+
+  // The partial draws the 3x3 box lines with inline "thick" borders; match
+  // them to the outer border so rows and columns lose the same space.
+  tr[style*="border-bottom"] {
+    border-bottom-width: $board-thick-border !important;
+  }
+
+  td[style*="border-right"] {
+    border-right-width: $board-thick-border !important;
+  }
+
   td {
-    padding: 13px;
+    // !important beats the p-sm-3/p-md-4 utilities, which the partial keeps
+    // for the printed book.
+    padding: 0 !important;
+    height: var(--cell-size);
+    vertical-align: middle;
+    overflow: hidden;
+  }
+
+  .candidate {
+    font-size: calc(var(--cell-size) * 0.26);
   }
 }
