@@ -9,7 +9,7 @@
     = render partial: "games/race_status", locals: { game: @game, match: @match }
 
   .game-screen-board
-    = render partial: 'home/board', locals: {board: @board}
+    = render partial: 'home/board', locals: { starting: @match.starting_board }
 
   .game-screen-controls
     = render partial: "home/available_selections"

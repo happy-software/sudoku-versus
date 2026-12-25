@@ -143,6 +143,22 @@ RSpec.describe "Versus matches", type: :request do
       expect(ann_game.accuracy).to eq(0)
     end
 
+    it "keeps the player's right answers on the board when they reload, but not their opponent's" do
+      right, wrong, opponents = blanks.first(3)
+      post check_input_path, params: { match_id: match.match_key, game_id: ann_game.uuid, selected_cell: right, selected_value: match.solution[right] }
+      post check_input_path, params: { match_id: match.match_key, game_id: ann_game.uuid, selected_cell: wrong, selected_value: match.solution[wrong] % 9 + 1 }
+      bob.post check_input_path, params: { match_id: match.match_key, game_id: bob_game.uuid, selected_cell: opponents, selected_value: match.solution[opponents] }
+
+      get game_path(ann_game.uuid)
+
+      page = Nokogiri::HTML(response.body)
+      expect(page.at_css(%(td[id="#{right}"]))["class"]).to include("correctSelection")
+      expect(page.at_css(%(td[id="#{right}"])).text.strip).to eq(match.solution[right].to_s)
+      expect(page.at_css(%(td[id="#{wrong}"])).text.strip).to be_empty
+      expect(page.at_css(%(td[id="#{opponents}"])).text.strip).to be_empty
+      expect(page.css("td.prefilledCell").size).to eq(81 - blanks.size)
+    end
+
     describe "finishing the board" do
       before do
         travel 3.minutes + 25.seconds

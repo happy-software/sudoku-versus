@@ -6,6 +6,44 @@ RSpec.describe "Playing a versus match", type: :system, js: true do
   # Two blanks: cell 0 (answer 5) and cell 1 (answer 3), so a game is quick.
   before { stub_puzzle_generator(blank_cells: [0, 1]) }
 
+  it "keeps answers and notes on the board when the page is reloaded" do
+    match = Match.create!(starting_board: SudokuBoards.starting_board([0, 1, 2]), solution: SudokuBoards::SOLUTION,
+                          match_key: SecureRandom.uuid, player_1_name: "Ann", player_2_name: "Bob", difficulty_level: "easy")
+    match.set_start_time!
+    ann = match.games.create!(player_number: :player_1, player_name: "Ann", uuid: SecureRandom.uuid, session_uuid: SecureRandom.uuid)
+    match.games.create!(player_number: :player_2, player_name: "Bob", uuid: SecureRandom.uuid, session_uuid: SecureRandom.uuid)
+
+    visit game_path(ann.uuid)
+    find(%(td[id="0"])).click
+    click_button "5", exact: true # right
+    expect(page).to have_css(%(td[id="0"].correctSelection), text: "5")
+    find(%(td[id="1"])).click
+    click_button "4", exact: true # wrong: 3 belongs here
+    expect(page).to have_css(%(td[id="1"].incorrectSelection), text: "4")
+    find(%(td[id="2"])).click
+    click_button "Notes: Off"
+    click_button "3", exact: true
+    click_button "4", exact: true
+    within(%(td[id="2"])) { expect(page).to have_css(".candidate", text: "4") }
+
+    visit current_path
+
+    expect(page).to have_css(%(td[id="0"].correctSelection), text: "5")
+    expect(page).to have_css(%(td[id="1"].incorrectSelection), text: "4")
+    within(%(td[id="2"])) do
+      expect(page).to have_css(".candidate", text: "3")
+      expect(page).to have_css(".candidate", text: "4")
+    end
+
+    # The restored wrong answer can still be cleared, and that sticks too.
+    find(%(td[id="1"])).click
+    click_button "X"
+    expect(page).to have_no_css(%(td[id="1"].incorrectSelection))
+    visit current_path
+    expect(page).to have_css(%(td[id="2"] .candidate), text: "4")
+    expect(page).to have_no_css(%(td[id="1"].hasValue))
+  end
+
   it "challenges a friend, plays live, and starts a rematch" do
     visit root_path
     click_link "Challenge a friend"
