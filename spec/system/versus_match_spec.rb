@@ -34,6 +34,16 @@ RSpec.describe "Playing a versus match", type: :system, js: true do
     expect(page).to have_css("#sudoku-board")
     expect(page).to have_no_text("waiting for your challenger")
 
+    # The race line names the opponent, counts squares left and runs a clock.
+    within(".race-status") do
+      expect(page).to have_css(".race-player", text: /You\s+2 left/)
+      expect(page).to have_css(".race-player", text: /Bob\s+2 left/)
+      expect(page).to have_css("[data-controller='elapsed-timer']", text: /⏱ 0:\d\d/)
+    end
+    using_session("Bob") do
+      expect(page).to have_css(".race-player", text: /Ann\s+2 left/)
+    end
+
     find(%(td[id="0"])).click
     click_button "3", exact: true # wrong: 3 belongs in cell 1
     expect(page).to have_css(%(td[id="0"].incorrectSelection), text: "3")
@@ -43,7 +53,14 @@ RSpec.describe "Playing a versus match", type: :system, js: true do
       click_button "5", exact: true
       expect(page).to have_css(%(td[id="0"].correctSelection), text: "5")
       expect(page).to have_css("#select_5.disabled") # every 5 is now on the board
+      expect(page).to have_css(".race-player", text: /You\s+1 left/)
+    end
 
+    # Ann sees Bob's progress live; her wrong move left her count alone.
+    expect(page).to have_css(".race-player", text: /Bob\s+1 left/)
+    expect(page).to have_css(".race-player", text: /You\s+2 left/)
+
+    using_session("Bob") do
       find(%(td[id="1"])).click
       click_button "3", exact: true
 

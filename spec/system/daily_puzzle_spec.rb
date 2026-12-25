@@ -24,7 +24,7 @@ RSpec.describe "Playing a daily puzzle", type: :system, js: true do
     expect(page).to have_text(/Today's Medium puzzle/i)
     click_button "Start"
 
-    expect(page).to have_css("[data-controller='daily-timer']", text: /⏱ 0:0\d/)
+    expect(page).to have_css("[data-controller='elapsed-timer']", text: /⏱ 0:0\d/)
 
     play(0, 3) # wrong: 3 belongs in cell 1
     expect(cell(0)[:class]).to include("incorrectSelection")

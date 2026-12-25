@@ -28,6 +28,12 @@ class GameController < ApplicationController
 
       render json: { game_over: true }
     else
+      # Both players' race lines show this player's squares left.
+      if is_correct
+        Turbo::StreamsChannel.broadcast_update_to(match.match_key, target: "squares_left_#{game.uuid}",
+                                                                   html: game.current_board.count(nil).to_s)
+      end
+
       render json: { is_correct: is_correct, remaining_numbers: game.remaining_numbers }
     end
   end

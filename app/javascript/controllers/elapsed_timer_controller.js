@@ -1,7 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Shows the time since a daily puzzle attempt started. Display only: the
-// server's started_at/finished_at are what count for the leaderboard.
+// Shows the time since a game started (daily puzzle or versus race).
+// Display only: the server's start and end times are what count.
 export default class extends Controller {
   static values = { startedAt: String }
 

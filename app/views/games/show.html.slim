@@ -5,9 +5,8 @@
   game-id hidden=true readonly=true id="game-id"
     = @game_uuid
 
-  / Slot for the opponent line (names, squares left, clock). The board
-  / shrinks to make room for whatever goes here.
   .game-screen-header
+    = render partial: "games/race_status", locals: { game: @game, match: @match }
 
   .game-screen-board
     = render partial: 'home/board', locals: {board: @board}

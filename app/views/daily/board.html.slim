@@ -6,7 +6,7 @@
   .game-screen-header.d-flex.justify-content-between.align-items-center.mb-2
     a.btn.btn-sm.btn-outline-secondary href=daily_path ← Today's puzzles
     span.fw-semibold #{daily_level_name(@puzzle.difficulty_level)} · #{@puzzle.puzzle_date.strftime("%-d %b")}
-    span.fs-5.font-monospace data-controller="daily-timer" data-daily-timer-started-at-value=@attempt.started_at.iso8601(3)
+    span.fs-5.font-monospace data-controller="elapsed-timer" data-elapsed-timer-started-at-value=@attempt.started_at.iso8601(3)
       | ⏱ –:––
 
   .game-screen-board
