@@ -109,6 +109,38 @@ $board-thick-border: 3px;
   flex: none;
 }
 
+// Versus race line: you on the left, the clock, the opponent on the right.
+.race-status {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: $board-max-size;
+  margin: 0 auto 0.5rem;
+  line-height: 1.2;
+}
+
+.race-player {
+  flex: 1 1 0;
+  min-width: 0; // lets long names truncate instead of widening the line
+}
+
+.race-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.race-left {
+  font-size: 0.875rem;
+  color: $candidate-color;
+}
+
+.race-clock {
+  flex: none;
+  font-size: 1.25rem;
+}
+
 .game-screen-board {
   flex: 1 1 0;
   min-height: $board-min-size;

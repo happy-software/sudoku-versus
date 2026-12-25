@@ -42,9 +42,9 @@ class HomeController < ApplicationController
     player_2_game = match.games.create!(player_number: :player_2, player_name: match.player_2_name, uuid: SecureRandom.uuid, session_uuid: session[:session_uuid])
 
     @board = match.starting_board
+    match.set_start_time!
 
     game_1_html = render_to_string("games/show", layout: false, assigns: {game: match.player_1_game, board: @board, match: match, match_key: match.match_key, game_uuid: match.player_1_game.uuid})
-    match.set_start_time!
 
     Turbo::StreamsChannel.broadcast_replace_to(match.match_key, target: 'waiting_for_challenger_container', html: game_1_html)
     redirect_to game_path(player_2_game.uuid)

@@ -1,0 +1,18 @@
+/ One line above the board: both players' squares left and the race clock.
+/ The counts update live: GameController#check_input broadcasts each player's
+/ new count to the match stream after every correct move.
+- opponent = game.player_1? ? match.player_2_game : match.player_1_game
+.race-status
+  .race-player.text-start
+    .race-name You
+    .race-left
+      span id="squares_left_#{game.uuid}" = game.current_board.count(nil)
+      |  left
+  - if match.started_at
+    .race-clock.font-monospace data-controller="elapsed-timer" data-elapsed-timer-started-at-value=match.started_at.iso8601(3)
+      | ⏱ –:––
+  .race-player.text-end
+    .race-name = opponent.player_name
+    .race-left
+      span id="squares_left_#{opponent.uuid}" = opponent.current_board.count(nil)
+      |  left
