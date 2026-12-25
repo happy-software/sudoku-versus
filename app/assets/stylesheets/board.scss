@@ -1,10 +1,9 @@
 // Color palette
 $board-border-color: #343a40;
 $clue-number-color: #343a40;
-$selected-bg: #7babf3;
-$selected-shadow-primary: #0d6efd;
-$selected-shadow-dark: #082e67;
-$highlighted-bg: #0d6efd;
+$selected-bracket-color: #0d6efd;
+$highlighted-bg: #9ec5fe;
+$highlighted-color: #052c65;
 $prefilled-bg: #969da2;
 $incorrect-bg: indianred;
 $candidate-color: #495057;
@@ -49,22 +48,40 @@ $candidate-color: #495057;
   display: none;
 }
 
-.selected {
-  box-shadow: 1px 1px 2px black, 0 0 25px $selected-shadow-primary, 0 0 5px $selected-shadow-dark;
-  font-weight: bold;
-  background-color: $selected-bg !important;
+// The selected cell is marked with blue brackets on its four corners, like a
+// camera viewfinder. The cell keeps its own colours, so it still reads as a
+// clue, a wrong answer or an empty cell. The brackets scale with the cell.
+.selected::after {
+  --bracket-color: #{$selected-bracket-color};
+  --bracket-length: 28%;
+  --bracket-width: 3px;
+  --bracket: linear-gradient(var(--bracket-color), var(--bracket-color));
+
+  content: "";
+  position: absolute;
+  inset: 2px;
+  pointer-events: none;
+  background:
+    var(--bracket) top left / var(--bracket-length) var(--bracket-width),
+    var(--bracket) top left / var(--bracket-width) var(--bracket-length),
+    var(--bracket) top right / var(--bracket-length) var(--bracket-width),
+    var(--bracket) top right / var(--bracket-width) var(--bracket-length),
+    var(--bracket) bottom left / var(--bracket-length) var(--bracket-width),
+    var(--bracket) bottom left / var(--bracket-width) var(--bracket-length),
+    var(--bracket) bottom right / var(--bracket-length) var(--bracket-width),
+    var(--bracket) bottom right / var(--bracket-width) var(--bracket-length);
+  background-repeat: no-repeat;
 }
 
-.selected span {
-  color: white !important;
-}
-
+// Other cells with the selected number get a soft blue, so the selected cell
+// stays the thing that stands out. The dark text beats the clue cell's white
+// text, but a wrong answer keeps its white on red.
 .highlighted {
   background-color: $highlighted-bg !important;
 }
 
-.highlighted span {
-  color: white !important;
+.highlighted:not(.incorrectSelection) span {
+  color: $highlighted-color !important;
 }
 
 .prefilledCell {
