@@ -105,6 +105,24 @@ RSpec.describe "Versus matches", type: :request do
     expect(bob.response.body).to include("Ann has challenged to a very hard head-to-head match!")
   end
 
+  describe "checking whether the match has started" do
+    before { post create_challenge_path, params: { user_name_input: "ann", difficulty_level: "easy" } }
+
+    it "says not yet while the challenger waits, and yes once the opponent accepts" do
+      get game_status_path(match.player_1_game.uuid)
+      expect(response.parsed_body).to eq("started" => false)
+
+      bob.post accept_challenge_path, params: { user_name_input: "bob", match_key: match.match_key }
+
+      get game_status_path(match.player_1_game.uuid)
+      expect(response.parsed_body).to eq("started" => true)
+    end
+
+    it "is not recorded as a page view" do
+      expect { get game_status_path(match.player_1_game.uuid) }.not_to change(Ahoy::Event, :count)
+    end
+  end
+
   it "is not found for an unknown match" do
     get join_match_path(SecureRandom.uuid)
     expect(response).to have_http_status(:not_found)

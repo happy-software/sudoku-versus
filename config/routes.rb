@@ -27,6 +27,9 @@ Rails.application.routes.draw do
 
   resources :games, only: [:show] do
     post :check_input, as: "check_input"
+    # Polled by the waiting screen to catch a start it missed while the tab
+    # was in the background (see waiting_controller.js).
+    get :status, to: "games#status", as: "status"
 
     post :create_rematch, to: 'games#create_rematch', as: 'create_rematch'
     post :accept_rematch, to: 'games#accept_rematch', as: 'accept_rematch'

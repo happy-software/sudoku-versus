@@ -44,6 +44,26 @@ RSpec.describe "Playing a versus match", type: :system, js: true do
     expect(page).to have_no_css(%(td[id="1"].hasValue))
   end
 
+  # On a phone, the browser drops the WebSocket while the player is in another
+  # app sharing the link, so the "match started" broadcast never arrives. The
+  # waiting page must still find out and show the board.
+  it "shows the challenger the board even if they missed the start broadcast" do
+    visit new_path
+    fill_in "Enter your name (fake names are fine)", with: "ann"
+    select "Easy", from: "Select difficulty level"
+    click_button "Submit"
+    expect(page).to have_text("We're waiting for your challenger to join.")
+
+    # Bob joins, but no broadcast reaches Ann: as if her socket was down.
+    match = Match.sole
+    match.update!(player_2_name: "Bob")
+    match.games.create!(player_number: :player_2, player_name: "Bob", uuid: SecureRandom.uuid, session_uuid: SecureRandom.uuid)
+    match.set_start_time!
+
+    expect(page).to have_css("#sudoku-board", wait: 10)
+    expect(page).to have_no_text("waiting for your challenger")
+  end
+
   it "challenges a friend, plays live, and starts a rematch" do
     visit root_path
     click_link "Challenge a friend"
