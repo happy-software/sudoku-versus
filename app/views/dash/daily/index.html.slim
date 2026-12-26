@@ -13,8 +13,9 @@
      [@stats.new_players, "New players"],
      [started, "Puzzles started"],
      [@stats.finished, "Finished (#{percent(@stats.finished, started)})"],
-     ["#{returning} of #{daily_players}", "Came back within 7 days"]].each do |value, label|
-    .col
+     ["#{returning} of #{daily_players}", "Came back within 7 days"]].each_with_index do |(value, label), index|
+    / Five cards: two per row on phones, with the last one full width.
+    div class=(index == 4 ? "col-12 col-md" : "col-6 col-md")
       .card.text-center.h-100
         .card-body
           .display-6 = value
@@ -25,7 +26,7 @@
     span Funnel
     span.text-muted.small Unique players at each step · % of the step above
   .table-responsive
-    table.table.mb-0.align-middle#daily-funnel
+    table.table.mb-0.align-middle.table-sticky-first#daily-funnel
       thead
         tr
           th Step
@@ -63,7 +64,7 @@
     .card-body.text-muted No tagged visits in this range yet. Buttons are tagged from this release on.
   - else
     .table-responsive
-      table.table.mb-0#daily-sources
+      table.table.mb-0.table-sticky-first#daily-sources
         thead
           tr
             th Button
@@ -83,7 +84,7 @@
     span By difficulty
     span.text-muted.small Puzzles dated in the range
   .table-responsive
-    table.table.mb-0#daily-levels
+    table.table.mb-0.table-sticky-first#daily-levels
       thead
         tr
           th Difficulty
@@ -122,7 +123,7 @@
 .card.mb-4
   .card-header Day by day
   .table-responsive style="max-height: 28rem; overflow-y: auto;"
-    table.table.table-sm.mb-0#daily-days
+    table.table.table-sm.mb-0.table-sticky-first#daily-days
       thead.sticky-top.bg-white
         tr
           th Date

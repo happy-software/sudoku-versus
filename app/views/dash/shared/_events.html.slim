@@ -11,7 +11,7 @@
       - highlight = event_badge_class(event.name)
       - on_topic  = linked.call(event)
       li.list-group-item.py-2 class=(on_topic ? "" : "opacity-75")
-        .d-flex.justify-content-between.align-items-start
+        .d-flex.flex-wrap.justify-content-between.align-items-start.dash-gap-x
           div
             span.fw-semibold = event_label(event.name)
             - if highlight
@@ -20,4 +20,4 @@
               span.badge.bg-primary.ms-2 title="Positively linked to this #{linked_label}" this #{linked_label}
             - if (from = event.properties&.dig("from"))
               span.badge.bg-light.text-dark.border.ms-2 title="Entry button" from: #{from}
-          .text-muted.small.text-nowrap.ms-2 = event_time(event.time)
+          .text-muted.small.text-nowrap.ms-auto = event_time(event.time)

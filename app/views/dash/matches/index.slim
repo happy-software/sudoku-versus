@@ -4,15 +4,15 @@
 
 .card
   .table-responsive
-    table.table.table-hover.mb-0
+    table.table.table-hover.mb-0.table-sticky-first
       thead
         tr
           th Created
           th Player 1
           th Player 2
           th Difficulty
-          th Started
-          th Ended
+          th.d-none.d-md-table-cell Started
+          th.d-none.d-md-table-cell Ended
           th Status
       tbody
         - if @matches.empty?
@@ -24,8 +24,8 @@
             td = match.player_1_name || "—"
             td = match.player_2_name || "—"
             td = match.difficulty_level&.titleize
-            td = dash_time(match.started_at)
-            td = dash_time(match.ended_at)
+            td.d-none.d-md-table-cell = dash_time(match.started_at)
+            td.d-none.d-md-table-cell = dash_time(match.ended_at)
             td = match_status_badge(match)
 
 nav.mt-3 aria-label="Matches pagination"
