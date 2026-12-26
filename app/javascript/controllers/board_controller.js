@@ -110,7 +110,17 @@ export default class extends Controller {
             // Versus shows the game-over screen via a Turbo Stream broadcast.
             // Daily puzzles send the result page URL instead.
             this.forgetNotes()
-            if (body.redirect_url) { Turbo.visit(body.redirect_url) }
+            if (body.redirect_url) {
+              Turbo.visit(body.redirect_url)
+            } else {
+              // If the broadcast doesn't arrive (the socket dropped), reload:
+              // the server renders the results for a finished match.
+              setTimeout(() => {
+                if (document.getElementById("sudoku-board")) {
+                  Turbo.visit(window.location.href, { action: "replace" })
+                }
+              }, 2000)
+            }
           }
           else if (is_correct) {
             const remaining_numbers = Array.from(body.remaining_numbers)

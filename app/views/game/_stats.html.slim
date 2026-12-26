@@ -27,9 +27,27 @@ p ⏱️ #{final_stats.fetch(:total_time)}
           li.list-group-item Accuracy: #{final_stats.fetch(:player_2_accuracy)}% #{final_stats.fetch(:player_2_grade)}
           = render partial: "game/squares_left", locals: { player_squares_left: final_stats.fetch(:player_2_squares_left) }
 
+/ The rematch locals are only passed when the page is loaded (GamesController#show),
+/ so a reload shows the rematch as it stands. The live game-over broadcast leaves
+/ them out: no rematch can exist yet at that point.
+- rematch_game_uuid = local_assigns[:rematch_game_uuid]
 #play_again
   a.btn.btn-secondary.m-3 href="#{new_url}" New Game
-  form action=game_create_rematch_url(game_uuid) method="POST" id="send_rematch_request_#{game_uuid}"
-    input.btn.btn-primary.m-3 type="submit" value="Rematch"
+  - if rematch_game_uuid
+    a.btn.btn-primary.m-3 href=game_path(rematch_game_uuid) Play your rematch
+  - else
+    form action=game_create_rematch_url(game_uuid) method="POST" id="send_rematch_request_#{game_uuid}"
+      - if local_assigns[:rematch_sent]
+        = render partial: "game/rematch_challenge_sent", locals: { challenger_game_uuid: game_uuid }
+      - else
+        input.btn.btn-primary.m-3 type="submit" value="Rematch"
 
-= turbo_frame_tag "rematch_request_container_#{game_uuid}"
+- if local_assigns[:rematch_requested] && !rematch_game_uuid
+  = render partial: "game/rematch_request", locals: { challengee_game_uuid: game_uuid }
+- else
+  = turbo_frame_tag "rematch_request_container_#{game_uuid}"
+
+/ Catches a rematch request or acceptance this page missed while the phone was
+/ in the background. Once the rematch exists there is nothing left to catch.
+- unless rematch_game_uuid
+  div hidden=true data-controller="match-sync" data-match-sync-screen-value="results" data-match-sync-game-uuid-value=game_uuid data-match-sync-status-url-value=game_status_path(game_uuid)

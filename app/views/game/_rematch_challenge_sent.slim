@@ -1,2 +1,3 @@
-div id="rematch_#{@challenger_game_uuid}"
+- challenger_game_uuid = local_assigns.fetch(:challenger_game_uuid, @challenger_game_uuid)
+div id="rematch_#{challenger_game_uuid}"
   .alert.alert-info.m-3 Challenge sent!

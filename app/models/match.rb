@@ -1,5 +1,9 @@
 class Match < ApplicationRecord
   has_many :games
+  has_many :rematch_requests
+  # A rematch points back to the match it followed.
+  belongs_to :previous_match, class_name: "Match", optional: true
+  has_one :rematch, class_name: "Match", foreign_key: :previous_match_id
 
   scope :recently_ended, -> { where.not(ended_at: nil).where.not(player_1_name: nil).where.not(player_2_name: nil).order(ended_at: :desc) }
 

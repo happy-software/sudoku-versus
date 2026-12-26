@@ -1,4 +1,5 @@
-#waiting_for_challenger_container data-controller="waiting" data-waiting-match-key-value="#{@match.match_key}" data-waiting-status-url-value="#{game_status_path(@game.uuid)}"
+#waiting_for_challenger_container data-controller="waiting" data-waiting-match-key-value="#{@match.match_key}"
+  div hidden=true data-controller="match-sync" data-match-sync-screen-value="waiting" data-match-sync-game-uuid-value=@game.uuid data-match-sync-status-url-value=game_status_path(@game.uuid)
   = turbo_stream_from @match.match_key
   .card-group
     .card

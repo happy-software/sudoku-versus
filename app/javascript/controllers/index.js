@@ -9,12 +9,14 @@ import ClipboardController from "./clipboard_controller"
 import RematchModalController from "./rematch_modal_controller"
 import RedirectController from "./redirect_controller";
 import WaitingController from "./waiting_controller"
+import MatchSyncController from "./match_sync_controller"
 
 application.register("board", BoardController)
 application.register("clipboard", ClipboardController)
 application.register("rematch-modal", RematchModalController)
 application.register("redirect", RedirectController)
 application.register("waiting", WaitingController)
+application.register("match-sync", MatchSyncController)
 
 import ElapsedTimerController from "./elapsed_timer_controller"
 import DailyCountdownController from "./daily_countdown_controller"
