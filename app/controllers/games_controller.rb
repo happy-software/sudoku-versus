@@ -15,7 +15,8 @@ class GamesController < ApplicationController
       end
     end
 
-    @board     = @match.starting_board
+    # Restore the moves already played, so a reload keeps the player's progress.
+    @board     = @game.current_board
     @match_key = @match.match_key
     @game_uuid = @game.uuid
   end

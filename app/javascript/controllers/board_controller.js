@@ -32,6 +32,7 @@ export default class extends Controller {
       // button click event for the digit that was selected.
       document.getElementById(`select_${e.key}`).click()
     };
+    this.restoreNotes();
     this.disableCompletedNumberSelection();
     this.updateEditToggle();
   }
@@ -90,6 +91,7 @@ export default class extends Controller {
     if (this.editMode) {
       this.toggleCandidate(selectedCell, selectedNumber)
       this.refreshHighlight(selectedCell, selectedNumber)
+      this.saveNotes()
       return;
     }
 
@@ -107,6 +109,7 @@ export default class extends Controller {
           if (is_game_over) {
             // Versus shows the game-over screen via a Turbo Stream broadcast.
             // Daily puzzles send the result page URL instead.
+            this.forgetNotes()
             if (body.redirect_url) { Turbo.visit(body.redirect_url) }
           }
           else if (is_correct) {
@@ -117,6 +120,7 @@ export default class extends Controller {
             // tidy up any now-impossible pencil marks in the same row, column,
             // and box.
             this.removeCandidateFromPeers(selectedCell, selectedNumber)
+            this.saveNotes()
             if (selectedCell.classList.contains("selected")) {
               this.refreshHighlight(selectedCell, selectedNumber)
             }
@@ -134,6 +138,7 @@ export default class extends Controller {
     })
     // Update it's value with the selection
     this.setCellValue(selectedCell, selectedNumber)
+    this.saveNotes()
 
     this.deselectCells()
     this.highlightNumber(selectedNumber, selectedCell)
@@ -159,6 +164,7 @@ export default class extends Controller {
       // Otherwise just wipe the pencil marks.
       this.clearCandidates(selectedCell)
     }
+    this.saveNotes()
 
     this.cellTargets.forEach((cell) => cell.classList.remove("highlighted"))
   }
@@ -290,6 +296,100 @@ export default class extends Controller {
   refreshHighlight(selectedCell, number) {
     this.cellTargets.forEach((cell) => cell.classList.remove("highlighted"))
     this.highlightNumber(number, selectedCell)
+  }
+
+  // --- Saving notes across reloads ------------------------------------------
+  //
+  // Right answers are kept on the server and drawn into the board on reload.
+  // Pencil marks and wrong answers never reach the server, so they are kept in
+  // this browser's localStorage, one entry per game.
+
+  static STORAGE_PREFIX = "sudoku-board-notes:"
+  static STORAGE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+
+  storageKey() {
+    const gameId = document.getElementById("game-id")?.innerText.trim()
+    return gameId ? this.constructor.STORAGE_PREFIX + gameId : null
+  }
+
+  // Cells the player can still change (not clues, not right answers).
+  openCells() {
+    return this.cellTargets.filter(cell =>
+      !cell.classList.contains("prefilledCell") && !cell.classList.contains("correctSelection"))
+  }
+
+  saveNotes() {
+    const key = this.storageKey()
+    if (!key) { return }
+
+    const cells = {}
+    this.openCells().forEach((cell) => {
+      const candidates = Array.from(cell.querySelectorAll(".candidate"))
+        .filter(span => span.textContent.trim() !== "")
+        .map(span => span.dataset.candidate)
+      const value = cell.classList.contains("hasValue") ? this.getCellValue(cell) : ""
+      if (candidates.length === 0 && value === "") { return }
+      cells[cell.id] = { candidates, value }
+    })
+
+    try {
+      if (Object.keys(cells).length === 0) {
+        localStorage.removeItem(key)
+      } else {
+        localStorage.setItem(key, JSON.stringify({ savedAt: Date.now(), cells }))
+      }
+    } catch (_error) {
+      // Storage can be full or blocked (e.g. private browsing). Notes are a
+      // convenience, so the game carries on without them.
+    }
+  }
+
+  restoreNotes() {
+    this.pruneOldNotes()
+    const key = this.storageKey()
+    if (!key) { return }
+
+    let saved
+    try { saved = JSON.parse(localStorage.getItem(key)) } catch (_error) { return }
+    if (!saved || !saved.cells) { return }
+
+    this.openCells().forEach((cell) => {
+      const entry = saved.cells[cell.id]
+      if (!entry) { return }
+      (entry.candidates || []).forEach((number) => {
+        const span = cell.querySelector(`.candidate[data-candidate="${number}"]`)
+        if (span) { span.textContent = number }
+      })
+      // Any value the server did not restore as a right answer was wrong.
+      if (entry.value) {
+        this.setCellValue(cell, entry.value)
+        cell.classList.add("incorrectSelection")
+      }
+    })
+  }
+
+  forgetNotes() {
+    const key = this.storageKey()
+    if (!key) { return }
+    try { localStorage.removeItem(key) } catch (_error) { /* nothing to do */ }
+  }
+
+  // Drops notes for games not touched in a week, so storage doesn't fill up
+  // with finished or abandoned games.
+  pruneOldNotes() {
+    try {
+      const prefix = this.constructor.STORAGE_PREFIX
+      const cutoff = Date.now() - this.constructor.STORAGE_MAX_AGE_MS
+      Object.keys(localStorage)
+        .filter(key => key.startsWith(prefix))
+        .forEach((key) => {
+          let saved
+          try { saved = JSON.parse(localStorage.getItem(key)) } catch (_error) { saved = null }
+          if (!saved || !(saved.savedAt > cutoff)) { localStorage.removeItem(key) }
+        })
+    } catch (_error) {
+      // Storage unavailable: nothing to prune.
+    }
   }
 
   async isSelectionCorrect(selectedNumber, cellIndex) {
