@@ -64,6 +64,75 @@ RSpec.describe "Playing a versus match", type: :system, js: true do
     expect(page).to have_no_text("waiting for your challenger")
   end
 
+  # The same gap during and after a game: each screen must catch up on its own.
+  # Changes are made straight in the database, so no broadcast is sent.
+  describe "catching up on updates missed while the phone was in the background" do
+    let(:match) do
+      Match.create!(starting_board: SudokuBoards.starting_board([0, 1]), solution: SudokuBoards::SOLUTION,
+                    match_key: SecureRandom.uuid, player_1_name: "Ann", player_2_name: "Bob", difficulty_level: "easy")
+                    .tap(&:set_start_time!)
+    end
+    let!(:ann) { match.games.create!(player_number: :player_1, player_name: "Ann", uuid: SecureRandom.uuid, session_uuid: SecureRandom.uuid) }
+    let!(:bob) { match.games.create!(player_number: :player_2, player_name: "Bob", uuid: SecureRandom.uuid, session_uuid: SecureRandom.uuid) }
+
+    it "shows the opponent's progress, then the result" do
+      visit game_path(ann.uuid)
+      expect(page).to have_css(".race-player", text: /Bob\s+2 left/)
+
+      bob.record_selection!(5, 0, true)
+      expect(page).to have_css(".race-player", text: /Bob\s+1 left/, wait: 10)
+      expect(page).to have_css("#sudoku-board") # a progress update doesn't reload the board
+
+      bob.record_selection!(3, 1, true)
+      match.set_end_time!
+      expect(page).to have_text("Game Over!", wait: 10)
+      within(".card", text: "Player 2 (Bob)") { expect(page).to have_text("Winner!") }
+    end
+
+    it "shows the result to the player who finished, if their own broadcast is lost" do
+      allow(Turbo::StreamsChannel).to receive(:broadcast_replace_to)
+      ann.record_selection!(5, 0, true)
+      visit game_path(ann.uuid)
+
+      find(%(td[id="1"])).click
+      click_button "3", exact: true
+
+      expect(page).to have_text("Game Over!", wait: 5)
+    end
+
+    describe "on the results screen" do
+      before do
+        bob.record_selection!(5, 0, true)
+        bob.record_selection!(3, 1, true)
+        match.set_end_time!
+      end
+
+      it "shows a rematch request" do
+        visit game_path(ann.uuid)
+        expect(page).to have_text("Game Over!")
+
+        RematchRequest.create!(match: match, challenger_game: bob, challengee_game: ann)
+
+        within(".modal", wait: 10) { expect(page).to have_text("Rematch Request") }
+      end
+
+      it "goes to the rematch once the opponent accepts" do
+        visit game_path(ann.uuid)
+        click_button "Rematch"
+        expect(page).to have_text("Challenge sent!")
+
+        rematch = Match.create!(previous_match: match, starting_board: match.starting_board, solution: match.solution,
+                                match_key: SecureRandom.uuid, player_1_name: "Ann", player_2_name: "Bob", difficulty_level: "easy")
+        rematch.set_start_time!
+        new_game = rematch.games.create!(player_number: :player_1, player_name: "Ann", uuid: SecureRandom.uuid, session_uuid: ann.session_uuid)
+        rematch.games.create!(player_number: :player_2, player_name: "Bob", uuid: SecureRandom.uuid, session_uuid: bob.session_uuid)
+
+        expect(page).to have_current_path(game_path(new_game.uuid), wait: 10)
+        expect(page).to have_css("#sudoku-board")
+      end
+    end
+  end
+
   it "challenges a friend, plays live, and starts a rematch" do
     visit root_path
     click_link "Challenge a friend"

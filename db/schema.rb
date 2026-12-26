@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_095558) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_193216) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -102,6 +102,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_095558) do
     t.datetime "started_at"
     t.datetime "ended_at"
     t.uuid "match_key"
+    t.bigint "previous_match_id"
+    t.index ["previous_match_id"], name: "index_matches_on_previous_match_id"
   end
 
   create_table "puzzle_templates", force: :cascade do |t|
@@ -127,6 +129,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_095558) do
   end
 
   add_foreign_key "daily_attempts", "daily_puzzles"
+  add_foreign_key "matches", "matches", column: "previous_match_id"
   add_foreign_key "rematch_requests", "games", column: "challengee_game_id"
   add_foreign_key "rematch_requests", "games", column: "challenger_game_id"
   add_foreign_key "rematch_requests", "matches"

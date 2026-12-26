@@ -1,5 +1,5 @@
 class GamesController < ApplicationController
-  # The waiting screen polls #status every few seconds; those polls are not
+  # The waiting, game and results screens poll #status; those polls are not
   # page views and would swamp the analytics, so they are not tracked.
   skip_before_action :track_event, only: :status
 
@@ -8,7 +8,18 @@ class GamesController < ApplicationController
     @match = @game.match
 
 
-    render 'games/stats', locals: { final_stats: @match.game_over_stats, game_uuid: @game.uuid } if @match.match_ended?
+    if @match.match_ended?
+      # Show the rematch as it stands, so a reload doesn't offer a fresh
+      # "Rematch" button over a request that has already been made.
+      requests = @match.rematch_requests.where(accepted_at: nil)
+      render 'games/stats', locals: {
+        final_stats:       @match.game_over_stats,
+        game_uuid:         @game.uuid,
+        rematch_game_uuid: @match.rematch&.game_for_session(@game.session_uuid)&.uuid,
+        rematch_requested: requests.exists?(challengee_game: @game),
+        rematch_sent:      requests.exists?(challenger_game: @game),
+      }
+    end
 
     unless @match.match_started?
       if @game.player_1? && @game.session_uuid == session[:session_uuid]
@@ -25,12 +36,23 @@ class GamesController < ApplicationController
     @game_uuid = @game.uuid
   end
 
-  # Tells the waiting screen whether the opponent has joined. Phones drop the
-  # WebSocket while the browser is in the background, so the "match started"
-  # broadcast can be missed; the page checks here when it becomes visible again.
+  # Reports where the match stands, for pages that may have missed a live
+  # update. Phones drop the WebSocket while the browser is in the background,
+  # and a Turbo Stream broadcast sent during that gap is lost. So the waiting,
+  # game and results screens check here when they come back into view (see
+  # match_sync_controller.js) and catch up.
   def status
-    match = Game.find_by_uuid!(params[:game_id]).match
-    render json: { started: match.match_started? }
+    game    = Game.find_by_uuid!(params[:game_id])
+    match   = game.match
+    rematch_game = match.rematch&.game_for_session(game.session_uuid)
+
+    render json: {
+      started:           match.match_started?,
+      ended:             match.match_ended?,
+      squares_left:      match.games.to_h { |g| [g.uuid, g.current_board.count(nil)] },
+      rematch_requested: match.rematch.nil? && match.rematch_requests.where(challengee_game: game, accepted_at: nil).exists?,
+      rematch_path:      rematch_game && game_path(rematch_game.uuid),
+    }
   end
 
   def check_input
@@ -75,10 +97,19 @@ class GamesController < ApplicationController
     accepting_player_session  = game.session_uuid
     requesting_player_session = game.player_1? ? original_match.player_2_game.session_uuid : original_match.player_1_game.session_uuid
 
+    # If both players ask and both accept, the second accept must not start a
+    # second rematch: send that player to the one already made.
+    if (existing_game = original_match.rematch&.game_for_session(game.session_uuid))
+      redirect_to(game_path(existing_game.uuid)) && return
+    end
+
+    original_match.rematch_requests.where(challengee_game: game, accepted_at: nil).find_each(&:accept!)
+
     puzzle    = PuzzleTemplate.puzzle_for(original_match.difficulty_level)
     match_key = SecureRandom.uuid
 
-    match = Match.create!(starting_board:   puzzle[:starting_board],
+    match = Match.create!(previous_match:   original_match,
+                  starting_board:   puzzle[:starting_board],
                   solution:         puzzle[:solution],
                   match_key:        match_key,
                   player_1_name:    requesting_player,

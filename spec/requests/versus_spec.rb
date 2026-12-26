@@ -110,12 +110,12 @@ RSpec.describe "Versus matches", type: :request do
 
     it "says not yet while the challenger waits, and yes once the opponent accepts" do
       get game_status_path(match.player_1_game.uuid)
-      expect(response.parsed_body).to eq("started" => false)
+      expect(response.parsed_body).to include("started" => false)
 
       bob.post accept_challenge_path, params: { user_name_input: "bob", match_key: match.match_key }
 
       get game_status_path(match.player_1_game.uuid)
-      expect(response.parsed_body).to eq("started" => true)
+      expect(response.parsed_body).to include("started" => true)
     end
 
     it "is not recorded as a page view" do
@@ -267,6 +267,71 @@ RSpec.describe "Versus matches", type: :request do
           get game_path(rematch.player_1_game.uuid)
           expect(response.body).to include("sudoku-board", rematch.match_key)
         end
+
+        it "starts only one rematch if both players ask and both accept" do
+          post game_create_rematch_path(ann_game.uuid), headers: { "Accept" => "text/vnd.turbo-stream.html" }
+          bob.post game_create_rematch_path(bob_game.uuid), headers: { "Accept" => "text/vnd.turbo-stream.html" }
+          bob.post game_accept_rematch_path(bob_game.uuid)
+
+          expect { post game_accept_rematch_path(ann_game.uuid) }.not_to change(Match, :count)
+          expect(response).to redirect_to(game_path(match.rematch.player_1_game.uuid))
+        end
+
+        # A phone that was in the background when these broadcasts went out
+        # reloads the results page; it must show the rematch as it stands.
+        describe "when the results page is reloaded" do
+          it "shows the request to the player who was asked" do
+            post game_create_rematch_path(ann_game.uuid), headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+            bob.get game_path(bob_game.uuid)
+            expect(bob.response.body).to include("Rematch Request", game_accept_rematch_path(bob_game.uuid))
+          end
+
+          it "tells the player who asked that their challenge was sent" do
+            post game_create_rematch_path(ann_game.uuid), headers: { "Accept" => "text/vnd.turbo-stream.html" }
+
+            get game_path(ann_game.uuid)
+            expect(response.body).to include("Challenge sent!")
+            expect(response.body).not_to include(%(value="Rematch"))
+          end
+
+          it "links to the rematch once it has started" do
+            post game_create_rematch_path(ann_game.uuid), headers: { "Accept" => "text/vnd.turbo-stream.html" }
+            bob.post game_accept_rematch_path(bob_game.uuid)
+
+            get game_path(ann_game.uuid)
+            page = Nokogiri::HTML(response.body)
+            expect(page.css("a").find { |a| a.text == "Play your rematch" }["href"]).to eq(game_path(match.rematch.player_1_game.uuid))
+            expect(response.body).not_to include("Rematch Request", %(value="Rematch"))
+          end
+        end
+      end
+    end
+
+    describe "checking where the match stands" do
+      let(:status) { ->(game) { get(game_status_path(game.uuid)) && response.parsed_body } }
+
+      it "reports both players' squares left during the game" do
+        bob.post check_input_path, params: { match_id: match.match_key, game_id: bob_game.uuid, selected_cell: blanks.first, selected_value: match.solution[blanks.first] }
+
+        expect(status.(ann_game)).to include(
+          "started" => true, "ended" => false, "rematch_requested" => false, "rematch_path" => nil,
+          "squares_left" => { ann_game.uuid => blanks.size, bob_game.uuid => blanks.size - 1 },
+        )
+      end
+
+      it "reports the end of the match, a rematch request, and the rematch once it starts" do
+        blanks.each { |cell| bob_game.record_selection!(match.solution[cell], cell, true) }
+        match.set_end_time!
+        expect(status.(ann_game)).to include("ended" => true)
+
+        bob.post game_create_rematch_path(bob_game.uuid), headers: { "Accept" => "text/vnd.turbo-stream.html" }
+        expect(status.(ann_game)).to include("rematch_requested" => true, "rematch_path" => nil)
+        expect(status.(bob_game)).to include("rematch_requested" => false)
+
+        post game_accept_rematch_path(ann_game.uuid)
+        expect(status.(ann_game)).to include("rematch_requested" => false, "rematch_path" => game_path(match.rematch.player_2_game.uuid))
+        expect(status.(bob_game)).to include("rematch_path" => game_path(match.rematch.player_1_game.uuid))
       end
     end
   end

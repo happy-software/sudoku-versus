@@ -1,5 +1,6 @@
 = turbo_stream_from @match.match_key
 #gameContainer.game-screen data-controller="board"
+  div hidden=true data-controller="match-sync" data-match-sync-screen-value="playing" data-match-sync-game-uuid-value=@game_uuid data-match-sync-status-url-value=game_status_path(@game_uuid)
   match-id hidden=true readonly=true id="match-id"
     = @match_key
   game-id hidden=true readonly=true id="game-id"
