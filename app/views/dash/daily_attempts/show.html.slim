@@ -1,16 +1,15 @@
 - moves    = @attempt.submissions || []
 - mistakes = moves.count { !_1["is_correct"] }
 
-.d-flex.justify-content-between.align-items-center.mb-4
-  div
-    h1.h3.mb-1 = @attempt.display_name
-    .text-muted.small
-      a href=dash_daily_puzzle_path(@puzzle) #{daily_level_name(@puzzle.difficulty_level)} · #{@puzzle.puzzle_date.strftime("%A %b %-d, %Y")}
-      span.font-monospace.ms-2 = @attempt.uuid
-  - if @attempt.finished?
-    span.badge.bg-success Finished
-  - else
-    span.badge.bg-secondary Unfinished
+.mb-4
+  .d-flex.justify-content-between.align-items-center.gap-2
+    h1.h3.mb-0.text-truncate = @attempt.display_name
+    - if @attempt.finished?
+      span.badge.bg-success Finished
+    - else
+      span.badge.bg-secondary Unfinished
+  a.small href=dash_daily_puzzle_path(@puzzle) #{daily_level_name(@puzzle.difficulty_level)} · #{@puzzle.puzzle_date.strftime("%a %b %-d, %Y")}
+  .text-muted.small.font-monospace.text-break = @attempt.uuid
 
 .row.g-3
   .col-md-6

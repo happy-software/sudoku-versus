@@ -1,30 +1,39 @@
 h1.h3.mb-4 Daily puzzles
 
-.card
-  .table-responsive
-    table.table.table-hover.mb-0
-      thead
-        tr
-          th Date
-          th Difficulty
-          th.text-end Started
-          th.text-end Finished
-          th.text-end Median time
-      tbody
-        - if @dates.empty?
-          tr
-            td colspan="5" class="text-muted text-center" No daily puzzles yet.
-        - @dates.each do |date|
-          - puzzles = @puzzles.fetch(date, []).sort_by { DailyAnalytics::DIFFICULTIES.index(_1.difficulty_level) }
-          - puzzles.each_with_index do |puzzle, index|
-            - started  = @started.fetch(puzzle.id, 0)
-            - finished = @finished.fetch(puzzle.id, 0)
-            tr role="button" onclick="window.location='#{dash_daily_puzzle_path(puzzle)}'" class=(index.zero? ? "border-top border-2" : nil)
-              td = index.zero? ? date.strftime("%a %b %-d, %Y") : ""
-              td = daily_level_name(puzzle.difficulty_level)
-              td.text-end = started
-              td.text-end #{finished} (#{percent(finished, started)})
-              td.text-end = clock_time(@medians[puzzle.id]&.round)
+- if @dates.empty?
+  .card
+    .card-body.text-muted No daily puzzles yet.
+
+/ One card per day, so it's clear which day each difficulty belongs to.
+.row.g-3
+  - @dates.each do |date|
+    - puzzles = @puzzles.fetch(date, []).sort_by { DailyAnalytics::DIFFICULTIES.index(_1.difficulty_level) }
+    - day_started = puzzles.sum { @started.fetch(_1.id, 0) }
+    .col-lg-6
+      .card.h-100.daily-day
+        .card-header.d-flex.justify-content-between.align-items-center
+          strong = date.strftime("%a %b %-d, %Y")
+          span.text-muted.small = pluralize(day_started, "attempt")
+        table.table.table-hover.table-sm.mb-0.align-middle
+          thead
+            tr
+              th.ps-3 Difficulty
+              th.text-end Started
+              th.text-end Finished
+              th.text-end.pe-3 Median
+          tbody
+            - puzzles.each do |puzzle|
+              - started  = @started.fetch(puzzle.id, 0)
+              - finished = @finished.fetch(puzzle.id, 0)
+              tr role="button" onclick="window.location='#{dash_daily_puzzle_path(puzzle)}'"
+                td.ps-3
+                  a.text-decoration-none href=dash_daily_puzzle_path(puzzle) = daily_level_name(puzzle.difficulty_level)
+                td.text-end = started
+                td.text-end
+                  = finished
+                  - if started.positive?
+                    span.text-muted.small.ms-1 = "(#{percent(finished, started)})"
+                td.text-end.pe-3 = clock_time(@medians[puzzle.id]&.round)
 
 nav.mt-3 aria-label="Puzzles pagination"
   ul.pagination

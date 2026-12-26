@@ -1,7 +1,6 @@
-.d-flex.justify-content-between.align-items-center.mb-4
-  div
-    h1.h3.mb-1 #{daily_level_name(@puzzle.difficulty_level)} · #{@puzzle.puzzle_date.strftime("%A %b %-d, %Y")}
-    .text-muted.small Leaderboard floor: #{clock_time(@puzzle.min_seconds)} (faster finishes are hidden from players)
+.mb-4
+  h1.h3.mb-1 #{daily_level_name(@puzzle.difficulty_level)} · #{@puzzle.puzzle_date.strftime("%a %b %-d, %Y")}
+  .text-muted.small Leaderboard floor: #{clock_time(@puzzle.min_seconds)} (faster finishes are hidden from players)
 
 .row.g-3.mb-4
   - finished = @attempts.count(&:finished?)
@@ -16,37 +15,30 @@
           .text-muted.small = label
 
 .card
-  .card-header Attempts
-  .table-responsive
-    table.table.table-hover.mb-0
-      thead
-        tr
-          th Player
-          th Started
-          th.text-end Time
-          th.text-end Moves
-          th.text-end Mistakes
-          th Status
-      tbody
-        - if @attempts.empty?
-          tr
-            td colspan="6" class="text-muted text-center" No one has played this puzzle yet.
-        - @attempts.each do |attempt|
-          - moves = attempt.submissions || []
-          tr role="button" onclick="window.location='#{dash_daily_attempt_path(attempt)}'"
-            td = attempt.display_name
-            td = dash_time(attempt.started_at)
-            td.text-end = clock_time(attempt.elapsed_seconds)
-            td.text-end = moves.size
-            td.text-end = moves.count { !_1["is_correct"] }
-            td
-              - if attempt.finished?
-                - if attempt.elapsed_seconds < @puzzle.min_seconds
-                  span.badge.bg-warning.text-dark title="Under the leaderboard floor" Too fast
-                - else
-                  span.badge.bg-success Finished
+  .card-header.d-flex.justify-content-between.align-items-center
+    span Attempts
+    span.text-muted.small Fastest finish first
+  - if @attempts.empty?
+    .card-body.text-muted No one has played this puzzle yet.
+  - else
+    .list-group.list-group-flush#puzzle-attempts
+      - @attempts.each do |attempt|
+        - moves = attempt.submissions || []
+        a.list-group-item.list-group-item-action href=dash_daily_attempt_path(attempt)
+          .d-flex.justify-content-between.align-items-center.gap-2
+            strong.text-truncate = attempt.display_name
+            - if attempt.finished?
+              - if attempt.elapsed_seconds < @puzzle.min_seconds
+                span.badge.bg-warning.text-dark title="Under the leaderboard floor" Too fast
               - else
-                span.badge.bg-secondary Unfinished
+                span.badge.bg-success Finished
+            - else
+              span.badge.bg-secondary Unfinished
+          .small.text-muted.d-flex.flex-wrap.dash-gap-x
+            span Started #{dash_time(attempt.started_at)}
+            span Time #{clock_time(attempt.elapsed_seconds)}
+            span = pluralize(moves.size, "move")
+            span = pluralize(moves.count { !_1["is_correct"] }, "mistake")
 
 .mt-4
   a.btn.btn-outline-secondary href=dash_daily_puzzles_path ← All puzzles

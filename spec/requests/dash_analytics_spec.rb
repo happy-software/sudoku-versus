@@ -71,12 +71,19 @@ RSpec.describe "Admin analytics pages", type: :request do
       expect(response.body).to include("Chartkick")
     end
 
-    it "lists puzzles by date and their attempts" do
+    it "lists puzzles in one card per day, and their attempts" do
+      create(:daily_puzzle, difficulty_level: "hard", puzzle_date: DailyPuzzle.today - 1)
+
       get dash_daily_puzzles_path, headers: admin
-      expect(page.css("tbody tr").map(&words)).to include(a_string_matching(/Medium 1 1 \(100.0%\)/))
+      days = page.css(".daily-day")
+      expect(days.map { words.(_1.at_css(".card-header")) })
+        .to eq(["#{DailyPuzzle.today.strftime("%a %b %-d, %Y")} 2 attempts", "#{(DailyPuzzle.today - 1).strftime("%a %b %-d, %Y")} 0 attempts"])
+      expect(days.first.css("tbody tr").map(&words)).to eq(["Easy 1 0 (0.0%) –", "Medium 1 1 (100.0%) 0:00", "Hard 0 0 –", "Very Hard 0 0 –"])
+      expect(days.last.css("tbody tr").map(&words)).to eq(["Hard 0 0 –"])
 
       get dash_daily_puzzle_path(puzzle), headers: admin
-      expect(page.css("tbody tr").map(&words)).to eq(["Ann #{page.css("tbody td")[1].text} 0:00 3 1 Too fast"])
+      expect(page.css("#puzzle-attempts .list-group-item").map(&words))
+        .to eq(["Ann Too fast Started #{ApplicationController.helpers.dash_time(puzzle.daily_attempts.sole.started_at)} Time 0:00 3 moves 1 mistake"])
     end
 
     it "shows an attempt with the player's location, device and timeline" do

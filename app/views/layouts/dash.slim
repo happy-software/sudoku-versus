@@ -11,11 +11,13 @@ html lang="en"
     = javascript_include_tag "application", "data-turbo-track": "reload", defer: true
     = javascript_include_tag "dash", "data-turbo-track": "reload", defer: true
 
-  body
-    nav.navbar.navbar-expand-lg.navbar-dark.bg-dark.mb-3
-      .container-fluid
-        a.navbar-brand href=dash_root_path SudokuVersus Admin
-        ul.navbar-nav.me-auto.mb-2.mb-lg-0.flex-row
+  body.dash
+    nav.navbar.navbar-dark.bg-dark.mb-3
+      .container-fluid.flex-nowrap
+        a.navbar-brand href=dash_root_path
+          span.d-none.d-sm-inline> SudokuVersus
+          | Admin
+        ul.navbar-nav.dash-nav.me-auto.mb-0.flex-row.flex-nowrap
           li.nav-item.me-3
             a.nav-link href=dash_root_path Overview
           li.nav-item.me-3
@@ -26,7 +28,7 @@ html lang="en"
             a.nav-link href=dash_versus_path Versus
           li.nav-item.me-3
             a.nav-link href=dash_matches_path Matches
-        a.nav-link.text-light.ms-auto href=root_path target="_blank" View site →
+        a.nav-link.text-light.ms-3.d-none.d-md-block href=root_path target="_blank" View site →
 
     .container
       = yield
