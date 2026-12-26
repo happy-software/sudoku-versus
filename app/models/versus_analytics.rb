@@ -4,9 +4,13 @@
 class VersusAnalytics
   ZONE = DailyPuzzle::ZONE
 
-  # An accepted rematch creates its match and starts it in the same request;
-  # an invited opponent takes longer than this to open the link and accept.
+  # A rematch points back to the match before it (matches.previous_match_id).
+  # Rematches made before that link existed are recognised by timing instead:
+  # an accepted rematch creates its match and starts it in the same request,
+  # while an invited opponent takes longer than this to open the link and accept.
   REMATCH_START_SECONDS = 5
+  QUICK_START_SQL = "matches.started_at - matches.created_at <= make_interval(secs => #{REMATCH_START_SECONDS})"
+  REMATCH_SQL     = "matches.previous_match_id IS NOT NULL OR COALESCE(#{QUICK_START_SQL}, false)"
 
   COPY_EVENTS = %w[copy_button_clicked challenge_link_copied].freeze
 
@@ -29,11 +33,11 @@ class VersusAnalytics
 
   # Matches whose opponent was invited by link (not created by a rematch).
   def invited_matches
-    matches.where("started_at IS NULL OR started_at - created_at > make_interval(secs => ?)", REMATCH_START_SECONDS)
+    matches.where.not(REMATCH_SQL)
   end
 
   def rematch_matches
-    matches.where("started_at - created_at <= make_interval(secs => ?)", REMATCH_START_SECONDS)
+    matches.where(REMATCH_SQL)
   end
 
   # --- Headline figures -------------------------------------------------------
@@ -97,7 +101,7 @@ class VersusAnalytics
   # --- Trends -----------------------------------------------------------------
 
   def day_rows
-    rows    = matches.pluck(:created_at, :started_at, :ended_at)
+    rows    = matches.pluck(:created_at, :started_at, :ended_at, Arel.sql(REMATCH_SQL))
     by_date = rows.group_by { |created_at, _, _| created_at.in_time_zone(ZONE).to_date }
 
     range.dates.map do |date|
@@ -105,7 +109,7 @@ class VersusAnalytics
       times = day.select { _1[1] && _1[2] }.map { (_1[2] - _1[1]).round }.sort
 
       DayRow.new(date: date, created: day.size, started: day.count { _1[1] }, completed: day.count { _1[2] },
-                 rematches: day.count { _1[1] && _1[1] - _1[0] <= REMATCH_START_SECONDS },
+                 rematches: day.count { _1[3] },
                  median_seconds: median(times))
     end
   end
@@ -133,12 +137,32 @@ class VersusAnalytics
 
   # --- Rematches --------------------------------------------------------------
 
+  # Requests sent in the range, and how each was answered. A request is
+  # accepted once its accepted_at is set. Older requests never had that set, so
+  # for them we look for an accept or decline event from the asked player's
+  # game (the event records that game's uuid as game_id). Tying each answer to
+  # its request means a second click on "Accept" isn't counted twice.
+  #
+  # The earliest events (before mid-2024) were stored without any properties,
+  # so they can't be tied to a request; those are still counted by the day
+  # they happened, as the dashboard always did.
   def rematch_counts
-    sent     = RematchRequest.where(created_at: range.times).count
-    accepted = Ahoy::Event.where(name: "accept_rematch", time: range.times).count
-    rejected = Ahoy::Event.where(name: "reject_rematch", time: range.times).count
+    answer_events = Ahoy::Event.where(name: %w[accept_rematch reject_rematch])
+    requests      = RematchRequest.where(created_at: range.times).includes(:challengee_game).to_a
+    answers       = answer_events.where("properties->>'game_id' IN (?)", requests.map { _1.challengee_game.uuid }.presence || [""])
+                                 .pluck(Arel.sql("properties->>'game_id'"), :name)
+    accepted_by = answers.filter_map { |uuid, name| uuid if name == "accept_rematch" }.to_set
+    rejected_by = answers.filter_map { |uuid, name| uuid if name == "reject_rematch" }.to_set
 
-    { sent: sent, accepted: accepted, rejected: rejected, unanswered: [sent - accepted - rejected, 0].max }
+    accepted, rest = requests.partition { _1.accepted? || accepted_by.include?(_1.challengee_game.uuid) }
+    rejected       = rest.count { rejected_by.include?(_1.challengee_game.uuid) }
+
+    untied = answer_events.where(time: range.times).where("properties->>'game_id' IS NULL").group(:name).count
+    accepted_count = accepted.size + untied.fetch("accept_rematch", 0)
+    rejected_count = rejected + untied.fetch("reject_rematch", 0)
+
+    { sent: requests.size, accepted: accepted_count, rejected: rejected_count,
+      unanswered: [requests.size - accepted_count - rejected_count, 0].max }
   end
 
   # Pairs of players (by browser session) who played each other the most.
