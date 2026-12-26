@@ -27,7 +27,10 @@ class EventsController < ApplicationController
     name = params[:name].to_s
     return head(:unprocessable_entity) unless ALLOWED_EVENTS.include?(name)
 
-    ahoy.track name, session_uuid: session[:session_uuid], match_key: params[:match_key]
+    level = params[:level].to_s
+    level = nil unless DailyPuzzle::DIFFICULTIES.map(&:to_s).include?(level)
+
+    ahoy.track name, { session_uuid: session[:session_uuid], match_key: params[:match_key], level: level }.compact
     head :no_content
   end
 end

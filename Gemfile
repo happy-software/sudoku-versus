@@ -104,3 +104,5 @@ gem 'json', '< 3.0'
 # Background jobs on Redis; sidekiq-cron runs the weekly puzzle template job (config/schedule.yml)
 gem "sidekiq", "~> 8.1"
 gem "sidekiq-cron", "~> 2.4"
+
+gem "chartkick", ">= 5.3"

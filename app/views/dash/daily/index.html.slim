@@ -1,0 +1,170 @@
+- levels = DailyAnalytics::DIFFICULTIES
+- returning, daily_players = @stats.returning_within_7_days
+
+.d-flex.justify-content-between.align-items-center.mb-3
+  h1.h3.mb-0 Daily puzzles
+  a.btn.btn-sm.btn-outline-secondary href=dash_daily_puzzles_path All puzzles →
+
+= render "dash/shared/range_picker", range: @range, path: dash_daily_path
+
+.row.g-3.mb-4
+  - started = @stats.started
+  - [[@stats.players, "Players"],
+     [@stats.new_players, "New players"],
+     [started, "Puzzles started"],
+     [@stats.finished, "Finished (#{percent(@stats.finished, started)})"],
+     ["#{returning} of #{daily_players}", "Came back within 7 days"]].each do |value, label|
+    .col
+      .card.text-center.h-100
+        .card-body
+          .display-6 = value
+          .text-muted.small = label
+
+.card.mb-4
+  .card-header.d-flex.justify-content-between.align-items-center
+    span Funnel
+    span.text-muted.small Unique players at each step · % of the step above
+  .table-responsive
+    table.table.mb-0.align-middle#daily-funnel
+      thead
+        tr
+          th Step
+          th.text-end All
+          - levels.each do |level|
+            th.text-end = daily_level_name(level)
+      tbody
+        - previous = nil
+        - @stats.funnel.each do |step|
+          tr
+            td = step.label
+            td.text-end
+              strong = step.all
+              - if previous
+                .small.text-muted = percent(step.all, previous.all)
+            - levels.each do |level|
+              td.text-end
+                - if step.by_difficulty
+                  = step.by_difficulty[level]
+                  - if previous&.by_difficulty
+                    .small.text-muted = percent(step.by_difficulty[level], previous.by_difficulty[level])
+                - else
+                  span.text-muted –
+          - previous = step
+  .card-footer.small.text-muted
+    | Players can open a puzzle straight from the home page, so “Opened a puzzle” can be higher than “Opened the Daily page”.
+      Shares are only split by difficulty from this release on.
+
+.card.mb-4
+  .card-header.d-flex.justify-content-between.align-items-center
+    span Where players came in
+    span.text-muted.small Unique players per button · how many went on to start and finish
+  - sources = @stats.entry_sources
+  - if sources.empty?
+    .card-body.text-muted No tagged visits in this range yet. Buttons are tagged from this release on.
+  - else
+    .table-responsive
+      table.table.mb-0#daily-sources
+        thead
+          tr
+            th Button
+            th.text-end Players
+            th.text-end Started
+            th.text-end Finished
+        tbody
+          - sources.each do |row|
+            tr
+              td = row.label
+              td.text-end = row.sessions
+              td.text-end #{row.started} (#{percent(row.started, row.sessions)})
+              td.text-end #{row.finished} (#{percent(row.finished, row.sessions)})
+
+.card.mb-4
+  .card-header.d-flex.justify-content-between.align-items-center
+    span By difficulty
+    span.text-muted.small Puzzles dated in the range
+  .table-responsive
+    table.table.mb-0#daily-levels
+      thead
+        tr
+          th Difficulty
+          th.text-end Started
+          th.text-end Finished
+          th.text-end Median time
+          th.text-end Fastest
+          th.text-end Mistakes per finish
+      tbody
+        - @stats.level_rows.each do |row|
+          tr
+            td = daily_level_name(row.difficulty)
+            td.text-end = row.started
+            td.text-end #{row.finished} (#{percent(row.finished, row.started)})
+            td.text-end = clock_time(row.median_seconds)
+            td.text-end = clock_time(row.fastest_seconds)
+            td.text-end = row.average_mistakes || "–"
+
+- days = @stats.day_rows
+.row.g-3.mb-4
+  .col-lg-6
+    .card.h-100
+      .card-header Started and finished per day
+      .card-body
+        = line_chart [{ name: "Started", data: days.to_h { [_1.date, _1.started] } },
+                      { name: "Finished", data: days.to_h { [_1.date, _1.finished] } }],
+                     height: "260px", curve: false, colors: ["#6c757d", "#198754"], points: days.size <= 31
+  .col-lg-6
+    .card.h-100
+      .card-header Players per day: new and returning
+      .card-body
+        = column_chart [{ name: "New", data: days.to_h { [_1.date.strftime("%b %-d"), _1.new_players] } },
+                        { name: "Returning", data: days.to_h { [_1.date.strftime("%b %-d"), _1.returning_players] } }],
+                       stacked: true, height: "260px", colors: ["#0d6efd", "#9ec5fe"]
+
+.card.mb-4
+  .card-header Day by day
+  .table-responsive style="max-height: 28rem; overflow-y: auto;"
+    table.table.table-sm.mb-0#daily-days
+      thead.sticky-top.bg-white
+        tr
+          th Date
+          th.text-end Players
+          th.text-end New
+          th.text-end Returning
+          - levels.each do |level|
+            th.text-end = daily_level_name(level)
+          th.text-end Finished
+          th.text-end Median time
+      tbody
+        - days.reverse_each do |row|
+          tr
+            td = row.date.strftime("%a %b %-d")
+            td.text-end = row.players
+            td.text-end = row.new_players
+            td.text-end = row.returning_players
+            - levels.each do |level|
+              td.text-end = row.started_by_difficulty[level]
+            td.text-end #{row.finished} (#{percent(row.finished, row.started)})
+            td.text-end = clock_time(row.median_seconds)
+
+.card.mb-4
+  .card-header.d-flex.justify-content-between.align-items-center
+    span Current streaks
+    span.text-muted.small Consecutive days played, still going today or yesterday · not limited to the range
+  - streaks = @stats.current_streaks
+  - if streaks.empty?
+    .card-body.text-muted No one has a streak of 2 days or more right now.
+  - else
+    .table-responsive
+      table.table.table-hover.mb-0#daily-streaks
+        thead
+          tr
+            th Player
+            th.text-end Current streak
+            th.text-end Longest ever
+            th.text-end Last played
+        tbody
+          - streaks.each do |streak|
+            tr role="button" onclick="window.location='#{dash_daily_attempt_path(streak.last_attempt)}'"
+              td = streak.name || "Anonymous"
+              td.text-end #{streak.current} days
+              td.text-end #{streak.longest} days
+              td.text-end = streak.last_played.strftime("%a %b %-d")

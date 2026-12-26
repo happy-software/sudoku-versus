@@ -10,6 +10,14 @@ RSpec.describe "Event tracking", type: :request do
       expect(Ahoy::Event.last.name).to eq("daily_share_copied")
     end
 
+    it "records the difficulty of a shared daily result, ignoring unknown ones" do
+      post "/et", params: { name: "daily_share_copied", level: "very_hard" }, headers: browser
+      expect(Ahoy::Event.last.properties).to include("level" => "very_hard")
+
+      post "/et", params: { name: "daily_share_copied", level: "<script>" }, headers: browser
+      expect(Ahoy::Event.last.properties).not_to have_key("level")
+    end
+
     it "records the player's session and match with a challenge-link event" do
       get new_path, headers: browser
       post "/et", params: { name: "challenge_link_copied", match_key: "abc-123" }, headers: browser
@@ -36,6 +44,15 @@ RSpec.describe "Event tracking", type: :request do
   end
 
   describe "page views" do
+    it "records which button a player used to reach the daily puzzles" do
+      stub_puzzle_generator
+      get daily_path(from: "home_button"), headers: browser
+      expect(Ahoy::Event.last.properties).to include("from" => "home_button", "controller" => "daily")
+
+      get daily_path(from: "Robert\x27); DROP TABLE"), headers: browser
+      expect(Ahoy::Event.last.properties).not_to have_key("from")
+    end
+
     it "records each page with the player's session, which stays the same across visits" do
       get new_path, headers: browser
       first_session = session[:session_uuid]

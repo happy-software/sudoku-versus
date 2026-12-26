@@ -1,0 +1,23 @@
+/ A browser session's event timeline. Locals: events, linked (a lambda that
+/ says whether an event belongs to the game being viewed), linked_label.
+.card-header.bg-light.d-flex.justify-content-between.align-items-center
+  span Event history
+  span.badge.bg-secondary = events.size
+- if events.empty?
+  .card-body.text-muted.small No events tracked for this player's session.
+- else
+  .list-group.list-group-flush style="max-height: 22rem; overflow-y: auto;"
+    - events.each do |event|
+      - highlight = event_badge_class(event.name)
+      - on_topic  = linked.call(event)
+      li.list-group-item.py-2 class=(on_topic ? "" : "opacity-75")
+        .d-flex.justify-content-between.align-items-start
+          div
+            span.fw-semibold = event_label(event.name)
+            - if highlight
+              span.badge.ms-2 class=highlight = event.name.tr("_", " ")
+            - if on_topic
+              span.badge.bg-primary.ms-2 title="Positively linked to this #{linked_label}" this #{linked_label}
+            - if (from = event.properties&.dig("from"))
+              span.badge.bg-light.text-dark.border.ms-2 title="Entry button" from: #{from}
+          .text-muted.small.text-nowrap.ms-2 = event_time(event.time)

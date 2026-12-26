@@ -1,16 +1,16 @@
 .display-4.text-uppercase.text-center Challenge your mind and your friends
 p.mt-3.text-center Play today's Sudoku puzzles, or race anyone around the world.
 .d-grid.gap-2.col-sm-6.col-md-3.mx-auto
-  a.btn.btn-primary href=daily_path Daily Puzzle
+  a.btn.btn-primary href=daily_path(from: "home_button") Daily Puzzle
   a.btn.btn-outline-primary href=new_path Challenge a friend
 
 .d-flex.flex-wrap.justify-content-center.gap-2.mt-3 aria-label="Today's puzzles you have finished"
   - DailyPuzzle::DIFFICULTIES.map(&:to_s).each do |difficulty|
     - if @finished_daily.key?(difficulty)
-      a.badge.rounded-pill.text-bg-success.text-decoration-none href=daily_puzzle_path(difficulty)
+      a.badge.rounded-pill.text-bg-success.text-decoration-none href=daily_puzzle_path(difficulty, from: "home_badge")
         | #{daily_level_name(difficulty)} ✓
     - else
-      a.badge.rounded-pill.text-bg-light.border.text-decoration-none href=daily_puzzle_path(difficulty)
+      a.badge.rounded-pill.text-bg-light.border.text-decoration-none href=daily_puzzle_path(difficulty, from: "home_badge")
         = daily_level_name(difficulty)
 
 .d-flex.justify-content-center.mt-4

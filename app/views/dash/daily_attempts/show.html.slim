@@ -1,0 +1,61 @@
+- moves    = @attempt.submissions || []
+- mistakes = moves.count { !_1["is_correct"] }
+
+.d-flex.justify-content-between.align-items-center.mb-4
+  div
+    h1.h3.mb-1 = @attempt.display_name
+    .text-muted.small
+      a href=dash_daily_puzzle_path(@puzzle) #{daily_level_name(@puzzle.difficulty_level)} · #{@puzzle.puzzle_date.strftime("%A %b %-d, %Y")}
+      span.font-monospace.ms-2 = @attempt.uuid
+  - if @attempt.finished?
+    span.badge.bg-success Finished
+  - else
+    span.badge.bg-secondary Unfinished
+
+.row.g-3
+  .col-md-6
+    .card.mb-3
+      .card-header Attempt
+      ul.list-group.list-group-flush
+        li.list-group-item.d-flex.justify-content-between
+          span Started
+          strong = dash_time(@attempt.started_at)
+        li.list-group-item.d-flex.justify-content-between
+          span Finished
+          strong = dash_time(@attempt.finished_at)
+        li.list-group-item.d-flex.justify-content-between
+          span Time
+          strong = clock_time(@attempt.elapsed_seconds)
+        li.list-group-item.d-flex.justify-content-between
+          span Rank
+          strong = @rank ? "#{@rank.ordinalize} of #{@puzzle.finisher_count}" : "—"
+        li.list-group-item.d-flex.justify-content-between
+          span Squares left
+          strong = @attempt.current_board.count(nil)
+        li.list-group-item.d-flex.justify-content-between
+          span Moves played
+          strong = moves.size
+        li.list-group-item.d-flex.justify-content-between
+          span Mistakes
+          strong = mistakes
+        li.list-group-item.d-flex.justify-content-between
+          span Accuracy
+          strong #{@attempt.accuracy.round(1)}% (#{@attempt.accuracy_grade})
+
+    .card
+      .card-header Mistakes by 3×3 box
+      .card-body
+        table.table.table-bordered.text-center.mb-0.mx-auto style="width: 12rem;"
+          - @attempt.box_mistakes.each_slice(3) do |row|
+            tr
+              - row.each do |count|
+                td class=(count.zero? ? "text-muted" : "table-danger fw-bold") = count
+
+  .col-md-6
+    .card.h-100
+      = render "dash/shared/visit", visit: @visit
+      = render "dash/shared/events", events: @events, linked_label: "attempt",
+               linked: ->(event) { event_for_attempt?(event, @attempt) }
+
+.mt-4
+  a.btn.btn-outline-secondary href=dash_daily_puzzle_path(@puzzle) ← Back to puzzle

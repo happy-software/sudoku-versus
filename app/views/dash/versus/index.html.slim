@@ -1,0 +1,167 @@
+.d-flex.justify-content-between.align-items-center.mb-3
+  h1.h3.mb-0 Versus matches
+  a.btn.btn-sm.btn-outline-secondary href=dash_matches_path All matches →
+
+= render "dash/shared/range_picker", range: @range, path: dash_versus_path
+
+.row.g-3.mb-4
+  - created = @stats.created
+  - [[created, "Matches created"],
+     ["#{@stats.started} (#{percent(@stats.started, created)})", "Started"],
+     ["#{@stats.completed} (#{percent(@stats.completed, created)})", "Completed"],
+     [humanize_duration(@stats.median_duration), "Median match length"]].each do |value, label|
+    .col-6.col-md-3
+      .card.text-center.h-100
+        .card-body
+          .fs-4 = value
+          .text-muted.small = label
+
+.row.g-3.mb-4
+  .col-lg-7
+    .card.h-100
+      .card-header.d-flex.justify-content-between.align-items-center
+        span Funnel
+        span.text-muted.small Invited matches · % of the step above
+      table.table.mb-0.align-middle#versus-funnel
+        tbody
+          - previous = nil
+          - @stats.funnel.each do |step|
+            tr
+              td = step.label
+              td.text-end
+                strong = step.count
+              td.text-end.text-muted.small style="width: 6rem;" = previous ? percent(step.count, previous.count) : ""
+            - previous = step
+      .card-footer.small.text-muted
+        | The first step counts players; the rest count matches. Rematches are left out, since they skip the invite.
+  .col-lg-5
+    .card.h-100
+      .card-header Where invited matches stop
+      ul.list-group.list-group-flush#versus-dropoffs
+        - @stats.drop_offs.each do |label, count|
+          li.list-group-item.d-flex.justify-content-between class=(label.start_with?("…") ? "ps-4 small text-muted" : nil)
+            span = label
+            strong = count
+
+- days = @stats.day_rows
+.card.mb-4
+  .card-header Matches per day
+  .card-body
+    = line_chart [{ name: "Created", data: days.to_h { [_1.date, _1.created] } },
+                  { name: "Started", data: days.to_h { [_1.date, _1.started] } },
+                  { name: "Completed", data: days.to_h { [_1.date, _1.completed] } }],
+                 height: "260px", curve: false, colors: ["#6c757d", "#0d6efd", "#198754"], points: days.size <= 31
+
+.card.mb-4
+  .card-header Day by day
+  .table-responsive style="max-height: 28rem; overflow-y: auto;"
+    table.table.table-sm.mb-0#versus-days
+      thead.sticky-top.bg-white
+        tr
+          th Date
+          th.text-end Created
+          th.text-end Started
+          th.text-end Completed
+          th.text-end Rematches
+          th.text-end Median length
+      tbody
+        - days.reverse_each do |row|
+          tr
+            td = row.date.strftime("%a %b %-d")
+            td.text-end = row.created
+            td.text-end = row.started
+            td.text-end #{row.completed} (#{percent(row.completed, row.created)})
+            td.text-end = row.rematches
+            td.text-end = clock_time(row.median_seconds)
+
+.card.mb-4
+  .card-header.d-flex.justify-content-between.align-items-center
+    span Outcomes by difficulty
+    span.text-muted.small Completed matches · margin is the loser's squares left
+  - outcomes = @stats.outcome_rows
+  - if outcomes.empty?
+    .card-body.text-muted No completed matches in this range.
+  - else
+    .table-responsive
+      table.table.mb-0#versus-outcomes
+        thead
+          tr
+            th Difficulty
+            th.text-end Completed
+            th.text-end Median length
+            th.text-end Mistakes per player
+            th.text-end Win margin (squares)
+            th.text-end Winner accuracy
+        tbody
+          - outcomes.each do |row|
+            tr
+              td = row.difficulty.to_s.titleize
+              td.text-end = row.completed
+              td.text-end = clock_time(row.median_seconds)
+              td.text-end = row.average_mistakes || "–"
+              td.text-end = row.average_margin || "–"
+              td.text-end = row.winner_accuracy ? "#{row.winner_accuracy}%" : "–"
+
+.row.g-3.mb-4
+  .col-md-5
+    .card.h-100
+      .card-header Rematches
+      - counts = @stats.rematch_counts
+      ul.list-group.list-group-flush#versus-rematches
+        li.list-group-item.d-flex.justify-content-between
+          span Requests sent
+          strong = counts[:sent]
+        li.list-group-item.d-flex.justify-content-between
+          span Accepted
+          strong #{counts[:accepted]} (#{percent(counts[:accepted], counts[:sent])})
+        li.list-group-item.d-flex.justify-content-between
+          span Declined
+          strong = counts[:rejected]
+        li.list-group-item.d-flex.justify-content-between
+          span No answer
+          strong = counts[:unanswered]
+  .col-md-7
+    .card.h-100
+      .card-header Players who played each other most
+      - pairs = @stats.top_pairs
+      - if pairs.empty?
+        .card-body.text-muted No pair played more than once in this range.
+      - else
+        table.table.mb-0#versus-pairs
+          thead
+            tr
+              th Players
+              th.text-end Matches
+              th.text-end Completed
+              th.text-end Last played
+          tbody
+            - pairs.each do |pair|
+              tr
+                td = pair.names
+                td.text-end = pair.matches
+                td.text-end = pair.completed
+                td.text-end = dash_time(pair.last_played)
+
+.card
+  .card-header.d-flex.justify-content-between.align-items-center
+    span Recent matches
+    a.btn.btn-sm.btn-outline-secondary href=dash_matches_path View all
+  .table-responsive
+    table.table.table-hover.mb-0
+      thead
+        tr
+          th Created
+          th Players
+          th Difficulty
+          th Status
+      tbody
+        - if @recent_matches.empty?
+          tr
+            td colspan="4" class="text-muted text-center" No matches yet.
+        - @recent_matches.each do |match|
+          tr role="button" onclick="window.location='#{dash_match_path(match)}'"
+            td = dash_time(match.created_at)
+            td
+              | #{match.player_1_name || "—"} vs #{match.player_2_name || "—"}
+            td = match.difficulty_level&.titleize
+            td = match_status_badge(match)

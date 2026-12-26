@@ -18,10 +18,10 @@ p.text-center.text-muted
             | Best: #{clock_time(puzzle.best_seconds)}
           .mt-auto
             - if attempt
-              a.btn.btn-outline-success.w-100 href=daily_puzzle_path(puzzle.difficulty_level)
+              a.btn.btn-outline-success.w-100 href=daily_puzzle_path(puzzle.difficulty_level, from: "daily_page")
                 | Done ✓ #{clock_time(attempt.elapsed_seconds)}
             - else
-              a.btn.btn-primary.w-100 href=daily_puzzle_path(puzzle.difficulty_level) Play
+              a.btn.btn-primary.w-100 href=daily_puzzle_path(puzzle.difficulty_level, from: "daily_page") Play
 
 .d-flex.justify-content-center.mt-4
   a.btn.btn-link href=new_path Or challenge a friend to a race

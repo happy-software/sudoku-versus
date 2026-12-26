@@ -35,12 +35,12 @@ div{
 
   .d-flex.flex-wrap.justify-content-center.gap-2.mt-4
     - if !@puzzle.today?
-      a.btn.btn-primary href=daily_path Play today's puzzles
+      a.btn.btn-primary href=daily_path(from: "result") Play today's puzzles
     - elsif other_open.any?
       - other_open.each do |difficulty|
-        a.btn.btn-primary href=daily_puzzle_path(difficulty) Play #{daily_level_name(difficulty)}
+        a.btn.btn-primary href=daily_puzzle_path(difficulty, from: "result") Play #{daily_level_name(difficulty)}
     - else
-      a.btn.btn-outline-primary href=daily_path All done for today
+      a.btn.btn-outline-primary href=daily_path(from: "result") All done for today
     a.btn.btn-secondary href=new_path Challenge a friend
 
   .mt-4
