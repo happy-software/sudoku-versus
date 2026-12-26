@@ -1,4 +1,8 @@
 class GamesController < ApplicationController
+  # The waiting screen polls #status every few seconds; those polls are not
+  # page views and would swamp the analytics, so they are not tracked.
+  skip_before_action :track_event, only: :status
+
   def show
     @game  = Game.find_by_uuid!(params[:id])
     @match = @game.match
@@ -19,6 +23,14 @@ class GamesController < ApplicationController
     @board     = @game.current_board
     @match_key = @match.match_key
     @game_uuid = @game.uuid
+  end
+
+  # Tells the waiting screen whether the opponent has joined. Phones drop the
+  # WebSocket while the browser is in the background, so the "match started"
+  # broadcast can be missed; the page checks here when it becomes visible again.
+  def status
+    match = Game.find_by_uuid!(params[:game_id]).match
+    render json: { started: match.match_started? }
   end
 
   def check_input
