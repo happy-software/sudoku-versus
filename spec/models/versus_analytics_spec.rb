@@ -86,10 +86,38 @@ RSpec.describe VersusAnalytics do
     first = match(host: sid(:ann), guest: sid(:bob), started: 50.minutes.ago, ended: 40.minutes.ago)
     match(host: sid(:bob), guest: sid(:ann), created: 30.minutes.ago, started: 30.minutes.ago)
     match(host: sid(:cy), guest: sid(:di), started: 20.minutes.ago)
-    2.times { RematchRequest.create!(match: first, challenger_game: first.games.first, challengee_game: first.games.last) }
-    event("accept_rematch", sid(:bob))
+    RematchRequest.create!(match: first, challenger_game: first.games.first, challengee_game: first.games.last, accepted_at: 39.minutes.ago)
 
-    expect(stats.rematch_counts).to eq(sent: 2, accepted: 1, rejected: 0, unanswered: 1)
+    expect(stats.rematch_counts).to eq(sent: 1, accepted: 1, rejected: 0, unanswered: 0)
     expect(stats.top_pairs.map { [_1.matches, _1.completed] }).to eq([[2, 1]])
+  end
+
+  it "recognises a rematch by its link to the match before it, however slowly it started" do
+    first = match(host: sid(:ann), guest: sid(:bob), started: 50.minutes.ago, ended: 40.minutes.ago)
+    match(host: sid(:ann), guest: sid(:bob), created: 30.minutes.ago, started: 29.minutes.ago, previous_match: first)
+
+    expect(stats.day_rows.sum(&:rematches)).to eq(1)
+    expect(stats.funnel.find { _1.label == "Created a challenge" }.count).to eq(1)
+  end
+
+  # Requests made before accepted_at was recorded are matched to the accept or
+  # decline event from the asked player's game.
+  it "ties each older answer to its request, so a repeated click counts once" do
+    first, second, third = 3.times.map { match(host: SecureRandom.uuid, guest: SecureRandom.uuid, started: 50.minutes.ago, ended: 40.minutes.ago) }
+    asked = ->(m) { m.games.find_by(player_number: :player_2) }
+    [first, second, third].each { RematchRequest.create!(match: _1, challenger_game: _1.games.find_by(player_number: :player_1), challengee_game: asked.(_1)) }
+
+    2.times { event("accept_rematch", asked.(first).session_uuid, game_id: asked.(first).uuid) }
+    event("reject_rematch", asked.(second).session_uuid, game_id: asked.(second).uuid)
+
+    expect(stats.rematch_counts).to eq(sent: 3, accepted: 1, rejected: 1, unanswered: 1)
+  end
+
+  # The very first events were stored with no properties at all.
+  it "still counts the earliest answers, which name no game, by when they happened" do
+    Ahoy::Event.create!(visit: visit, name: "accept_rematch", time: 1.hour.ago, properties: {})
+    Ahoy::Event.create!(visit: visit, name: "accept_rematch", time: 10.days.ago, properties: {})
+
+    expect(stats.rematch_counts).to eq(sent: 0, accepted: 1, rejected: 0, unanswered: 0)
   end
 end
