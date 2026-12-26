@@ -41,10 +41,30 @@ module DashHelper
     "copy_button_clicked"   => "bg-success",
     "challenge_link_copied" => "bg-success",
     "waiting_abandoned"     => "bg-danger",
+    "daily_share_copied"    => "bg-success",
   }.freeze
 
   def event_badge_class(name)
     EVENT_BADGES[name.to_s]
+  end
+
+  # "42.5%" of part over whole, or "–" when there is nothing to divide by.
+  def percent(part, whole)
+    return "–" if part.nil? || whole.nil? || whole.zero?
+
+    "#{(part.to_f / whole * 100).round(1)}%"
+  end
+
+  # Whether an event belongs to the daily attempt being viewed: its puzzle
+  # page that day, its name form, or a share of that level's result.
+  def event_for_attempt?(event, attempt)
+    props  = event.properties || {}
+    puzzle = attempt.daily_puzzle
+    return true if props["uuid"].to_s == attempt.uuid.to_s
+
+    same_day = event.time.in_time_zone(DailyPuzzle::ZONE).to_date == puzzle.puzzle_date
+    level    = props["controller"] == "daily" ? props["difficulty"] : props["level"]
+    same_day && level == puzzle.difficulty_level
   end
 
   # Whether an event belongs to the match being viewed, so the timeline can flag

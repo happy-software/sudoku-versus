@@ -9,6 +9,7 @@ html lang="en"
 
     = stylesheet_link_tag "application", "data-turbo-track": "reload"
     = javascript_include_tag "application", "data-turbo-track": "reload", defer: true
+    = javascript_include_tag "dash", "data-turbo-track": "reload", defer: true
 
   body
     nav.navbar.navbar-expand-lg.navbar-dark.bg-dark.mb-3
@@ -17,6 +18,12 @@ html lang="en"
         ul.navbar-nav.me-auto.mb-2.mb-lg-0.flex-row
           li.nav-item.me-3
             a.nav-link href=dash_root_path Overview
+          li.nav-item.me-3
+            a.nav-link href=dash_daily_path Daily
+          li.nav-item.me-3
+            a.nav-link href=dash_daily_puzzles_path Puzzles
+          li.nav-item.me-3
+            a.nav-link href=dash_versus_path Versus
           li.nav-item.me-3
             a.nav-link href=dash_matches_path Matches
         a.nav-link.text-light.ms-auto href=root_path target="_blank" View site →

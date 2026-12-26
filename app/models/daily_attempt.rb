@@ -2,6 +2,7 @@
 # elapsed_ms (time since started_at) so it can be replayed as a ghost later.
 class DailyAttempt < ApplicationRecord
   include BoardProgress
+  include TrackedSession
 
   NAME_MAX_LENGTH = 20
 

@@ -24,7 +24,7 @@ RSpec.describe "Admin dashboard", type: :request do
     it "refuses a wrong password on every page" do
       wrong = { "HTTP_AUTHORIZATION" => ActionController::HttpAuthentication::Basic.encode_credentials("admin", "guess") }
 
-      [dash_root_path, dash_matches_path].each do |path|
+      [dash_root_path, dash_matches_path, dash_daily_path, dash_daily_puzzles_path, dash_versus_path].each do |path|
         get path, headers: wrong
         expect(response).to have_http_status(:unauthorized)
       end
@@ -45,33 +45,26 @@ RSpec.describe "Admin dashboard", type: :request do
   end
 
   describe "overview" do
-    it "counts matches, completions, levels and recent windows" do
-      travel_to Time.utc(2026, 12, 20, 12, 0) do
+    it "shows site-wide figures and last week for Daily and Versus" do
+      travel_to Time.utc(2026, 12, 20, 17, 0) do
         Match.create!(player_1_name: "Ann", player_2_name: "Bob", difficulty_level: "easy", started_at: 1.hour.ago, ended_at: 50.minutes.ago)
         Match.create!(player_1_name: "Cy", difficulty_level: "easy")
-        Match.create!(player_1_name: "Di", difficulty_level: "hard", created_at: 3.days.ago)
-        Match.create!(player_1_name: "Ed", player_2_name: "Flo", difficulty_level: "medium", created_at: 60.days.ago,
-                      started_at: 60.days.ago, ended_at: 60.days.ago)
+        Match.create!(player_1_name: "Ed", difficulty_level: "medium", created_at: 60.days.ago)
+        create(:daily_attempt, :finished, daily_puzzle: create(:daily_puzzle, difficulty_level: "easy"))
 
         get dash_root_path, headers: admin
       end
 
       page = Nokogiri::HTML(response.body)
-      expect(page.css(".card-body").map(&words)).to include("4 Total matches", "2 Completed (50.0%)")
-
-      windows = page.css("li").to_h { |li| [li.at_css("span")&.text, li.at_css("strong")&.text] }
-      expect(windows).to include("Last 24 hours" => "1 / 2 / 50.0%", "Last 7 days" => "1 / 3 / 33.33%",
-                                 "Last 30 days" => "1 / 3 / 33.33%", "Last 6 months" => "2 / 4 / 50.0%")
-      levels = page.css(".card").find { |card| card.text.include?("Difficulty breakdown") }
-      expect(levels.css("li").map(&words)).to contain_exactly("Easy 2", "Hard 1", "Medium 1")
-      expect(levels.css("li").first.text).to include("Easy") # most played first
-      expect(response.body).to include("Ann vs Bob", "Cy vs —")
+      expect(page.css(".card-body").map(&words)).to include("1 Daily players, last 7 days →", "2 Versus matches, last 7 days →")
+      expect(page.css("#overview-week li").map(&words)).to eq(["Daily puzzles 1 / 1 (100.0%)", "Versus matches 1 / 2 (50.0%)"])
+      expect(page.at_css("a[href=\"#{dash_daily_path}\"]")).to be_present
     end
 
     it "says so when there is nothing yet" do
       get dash_root_path, headers: admin
 
-      expect(response.body).to include("No matches yet.", "No locations resolved yet.")
+      expect(response.body).to include("No locations resolved yet.", "No visits yet.")
     end
   end
 

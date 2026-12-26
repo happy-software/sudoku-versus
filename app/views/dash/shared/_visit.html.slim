@@ -1,0 +1,22 @@
+/ Location and device for a player's browser session. Locals: visit (Ahoy::Visit or nil).
+.card-header.bg-light Location & device
+- if visit.nil?
+  .card-body.text-muted.small No visit tracked for this player's session.
+- else
+  ul.list-group.list-group-flush
+    li.list-group-item.d-flex.justify-content-between
+      span Location
+      strong = visit.location_label || "Unknown"
+    li.list-group-item.d-flex.justify-content-between
+      span IP
+      span.font-monospace.small = visit.ip.presence || "—"
+    li.list-group-item.d-flex.justify-content-between
+      span Device
+      span = [visit.browser, visit.os, visit.device_type].map(&:presence).compact.join(" · ").presence || "—"
+    - if visit.referring_domain.present?
+      li.list-group-item.d-flex.justify-content-between
+        span Came from
+        span = visit.referring_domain
+    li.list-group-item.d-flex.justify-content-between
+      span First seen
+      span = dash_time(visit.started_at)

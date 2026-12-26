@@ -8,6 +8,8 @@
     "@rails/request.js": "^0.0.8",
     "bootstrap": "^5.2.3",
     "bootstrap-icons": "^1.10.3",
+    "chart.js": "^4.6.4",
+    "chartkick": "^5.0.1",
     "esbuild": "^0.17.7",
     "party-js": "^2.2.0",
     "sass": "^1.58.0"

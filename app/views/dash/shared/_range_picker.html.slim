@@ -1,0 +1,13 @@
+/ Date range picker for analytics pages. Presets are links; custom dates use
+/ the small form. Locals: range (Dash::DateRange), path (the page's path helper result).
+.d-flex.flex-wrap.align-items-center.gap-2.mb-4
+  .btn-group.btn-group-sm role="group" aria-label="Date range"
+    - Dash::DateRange::PRESETS.each do |key, label|
+      a.btn class=(range.preset == key ? "btn-dark" : "btn-outline-dark") href="#{path}?range=#{key}" = label
+  form.d-flex.align-items-center.gap-1 action=path method="get"
+    input.form-control.form-control-sm type="date" name="from" value=range.from.iso8601 aria-label="From"
+    span.text-muted to
+    input.form-control.form-control-sm type="date" name="to" value=range.to.iso8601 aria-label="To"
+    button.btn.btn-sm class=(range.preset == "custom" ? "btn-dark" : "btn-outline-dark") type="submit" Apply
+  span.text-muted.small.ms-auto
+    | Showing #{range.from.to_fs(:long)} – #{range.to.to_fs(:long)} (New York days)

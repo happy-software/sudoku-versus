@@ -38,6 +38,10 @@ Rails.application.routes.draw do
   # controllers/views under dash/.
   namespace :dash do
     root to: "dashboard#index"
+    get "daily", to: "daily#index", as: :daily
+    resources :daily_puzzles, only: [:index, :show], path: "daily/puzzles"
+    resources :daily_attempts, only: [:show], path: "daily/attempts"
+    get "versus", to: "versus#index", as: :versus
     resources :matches, only: [:index, :show]
   end
 end
