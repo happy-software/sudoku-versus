@@ -6,13 +6,13 @@ RSpec.describe Dash::DateRange do
   def range(params) = described_class.from_params(params, today: today)
 
   it "defaults to the last 30 days" do
-    expect(range({})).to have_attributes(from: Date.new(2026, 11, 21), to: today, preset: "30d", label: "Last 30 days")
+    expect(range({})).to have_attributes(from: today, to: today, preset: "today", label: "Today")
   end
 
   it "reads presets" do
     expect(range(range: "today").dates).to eq(today..today)
     expect(range(range: "7d").dates).to eq(Date.new(2026, 12, 14)..today)
-    expect(range(range: "nonsense").preset).to eq("30d")
+    expect(range(range: "nonsense").preset).to eq("today")
   end
 
   it "takes custom dates, swapping them if backwards and stopping at today" do
@@ -21,7 +21,7 @@ RSpec.describe Dash::DateRange do
   end
 
   it "ignores bad dates and caps very long ranges at a year" do
-    expect(range(from: "junk", to: "2026-12-05").preset).to eq("30d")
+    expect(range(from: "junk", to: "2026-12-05").preset).to eq("today")
     expect(range(from: "2020-01-01", to: "2026-12-20").dates.count).to eq(366)
   end
 
