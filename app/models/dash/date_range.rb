@@ -5,7 +5,7 @@ module Dash
   class DateRange
     ZONE    = DailyPuzzle::ZONE
     PRESETS = { "today" => "Today", "7d" => "Last 7 days", "30d" => "Last 30 days", "90d" => "Last 90 days" }.freeze
-    DEFAULT = "30d"
+    DEFAULT = "today"
     MAX_DAYS = 366
 
     attr_reader :from, :to, :preset
